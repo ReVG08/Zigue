@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { validateMedia } from './media.js';
 
 export const THEMES = Object.freeze({
-  glass:Object.freeze({name:'Glass',font:'system',palette:Object.freeze({paper:'#f3f7f7',ink:'#182d32',blue:'#08766b',yellow:'#e0f1d9',coral:'#f4ddd5'})}),
+  glass:Object.freeze({name:'Glass',font:'system',palette:Object.freeze({paper:'#f3f7f5',ink:'#162c30',blue:'#126d64',yellow:'#d9f3e8',coral:'#f1ded8'})}),
   neobrutal:Object.freeze({name:'Neobrutalismo',font:'avenir',palette:Object.freeze({paper:'#f8fafc',ink:'#161616',blue:'#224dff',yellow:'#ffd84d',coral:'#ff8066'})}),
   classic:Object.freeze({name:'Clássico',font:'system',palette:Object.freeze({paper:'#f4f6f8',ink:'#24323d',blue:'#2558a2',yellow:'#f4e5b3',coral:'#efd6cf'})})
 });

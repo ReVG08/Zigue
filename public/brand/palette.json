@@ -1,0 +1,12 @@
+{
+  "name": "Zigue / Desvio",
+  "colors": {
+    "petroleum": "#123F43",
+    "mint": "#8DE3C5",
+    "graphite": "#162C30",
+    "ivory": "#F4FAF7"
+  },
+  "uiFont": "system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
+  "lettering": "Original vector paths. No embedded fonts.",
+  "license": "MIT \u2014 see /LICENSE"
+}

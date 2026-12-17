@@ -214,3 +214,16 @@
 :root[data-theme=glass] .flow-shortcut,:root[data-theme=classic] .flow-shortcut{border-color:var(--line);border-width:1px}
 :root[data-theme=glass] .flow-emoji{border:1px solid var(--line);border-radius:9px;background:color-mix(in srgb,var(--blue) 7%,white);color:var(--blue)}
 :root[data-theme=classic] .flow-emoji{border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--blue)}
+
+/* Default vector lockup. Uploaded logos keep their original image + editable platform name. */
+:is(.brand,.mobile-brand)[data-default-brand=true]{gap:0;position:relative;min-width:0}
+.brand[data-default-brand=true] [data-brand-logo]{width:154px!important;height:auto!important;max-width:100%;aspect-ratio:3/1;object-fit:contain;object-position:left center}
+:is(.brand,.mobile-brand)[data-default-brand=true] [data-brand-name]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.login-story .brand[data-default-brand=true] [data-brand-logo]{width:204px!important}
+@media(max-width:700px){.login-story .brand[data-default-brand=true] [data-brand-logo]{width:156px!important}}
+
+/* The brand vector keeps its proportions and orientation in every template. */
+.hero-mark[data-brand-logo]{transform:none;object-fit:contain}
+
+/* Compact lockup in the mobile header; the default lettering is the same vector as desktop. */
+.mobile-brand[data-default-brand=true] [data-brand-logo]{width:120px!important;height:40px!important;max-width:100%;object-fit:contain;object-position:left center}

@@ -154,10 +154,17 @@ export function createApp(options={}) {
         throw new HttpError(404,'Rota não encontrada.');
       }
       if(method!=='GET'&&method!=='HEAD')throw new HttpError(405,'Método não permitido.');
+      if(path==='/manifest.webmanifest'){
+        const brand=appearance.get(),custom=brand.logoUrl!=='/logo.svg';
+        const manifest={id:'/',name:brand.name,short_name:brand.name.slice(0,24),lang:'pt-BR',description:brand.name+' — automação por caminhos',start_url:'/',scope:'/',display:'standalone',background_color:brand.palette.paper,theme_color:brand.palette.blue,icons:custom?[{src:brand.logoUrl,purpose:'any'}]:[{src:'/brand/app-icon-192.png',sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:'/brand/app-icon-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
+        res.writeHead(200,{'Content-Type':'application/manifest+json; charset=utf-8'});return res.end(method==='HEAD'?undefined:JSON.stringify(manifest));
+      }
       const staticPath=path==='/'?'/index.html':path;
-      if(!/^\/[a-zA-Z0-9_.-]+$/.test(staticPath))throw new HttpError(404,'Página não encontrada.');
+      // Nested serving is restricted to shipped branding images, never private media or uploads.
+      const brandAsset=/^\/brand\/[a-zA-Z0-9][a-zA-Z0-9_-]*\.(?:svg|png|ico)$/.test(staticPath);
+      if(!brandAsset&&!/^\/[a-zA-Z0-9_.-]+$/.test(staticPath))throw new HttpError(404,'Página não encontrada.');
       const file=join(ROOT,'public',staticPath.slice(1));if(!existsSync(file))throw new HttpError(404,'Página não encontrada.');
-      const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml'};
+      const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.ico':'image/vnd.microsoft.icon'};
       res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream'});res.end(method==='HEAD'?undefined:readFileSync(file));
     }catch(error){if(res.headersSent){res.destroy();return;}const status=error.status||400;send(res,status,{error:status>=500?'Falha interna. Tente novamente.':String(error.message||'Operação inválida.').slice(0,400)});}
   }

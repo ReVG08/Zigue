@@ -208,4 +208,4 @@ docs/                 contrato, módulos, integração, design e licenças
 compose.yaml          aplicativo e gateway opcional isolado
 ```
 
-Consulte [contrato interno](docs/CONTRACT.md), [módulos](docs/MODULES.md), [design](docs/DESIGN.md), [configuração e contas](docs/CONFIGURATION.md) e [dependências](docs/DEPENDENCIES.md). Código próprio sob [MIT](LICENSE); serviços e dependências conservam suas próprias licenças.
+Consulte [operação mobile e limites da revisão](docs/MOBILE.md), [kit de marca](docs/BRAND.md), [contrato interno](docs/CONTRACT.md), [módulos](docs/MODULES.md), [design](docs/DESIGN.md), [configuração e contas](docs/CONFIGURATION.md) e [dependências](docs/DEPENDENCIES.md). Código próprio sob [MIT](LICENSE); serviços e dependências conservam suas próprias licenças.

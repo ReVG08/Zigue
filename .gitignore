@@ -32,3 +32,6 @@ Thumbs.db
 .idea/
 .cache/
 .artifacts/
+
+# Caches locais também podem ser links no checkout de revisão.
+.cache
