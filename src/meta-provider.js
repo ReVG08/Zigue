@@ -7,7 +7,9 @@ export const META_GRAPH_VERSION = 'v27.0';
 export const META_REQUIRED_SCOPES = ['whatsapp_business_management', 'whatsapp_business_messaging'];
 const idPattern = /^\d{1,40}$/;
 const versionPattern = /^v[1-9]\d?\.0$/;
-const bsuidPattern = /^[A-Z]{2}\.(?:ENT\.)?\d{1,40}$/;
+// Meta business-scoped-user-ids: ISO alpha-2 + optional ENT + up to 128 alphanumeric characters.
+// https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids#parent-business-scoped-user-ids
+const bsuidPattern = /^[A-Z]{2}\.(?:ENT\.)?[A-Za-z0-9]{1,128}$/;
 const mimeTypes = new Set(['image/png', 'image/jpeg', 'image/webp', 'application/pdf']);
 const messages = {
   META_CONFIG_INVALID: 'Configuração Meta inválida ou incompleta.',

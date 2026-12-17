@@ -9,6 +9,8 @@ Este provedor usa Graph API hospedada da Meta, padrão **v27.0**. É separado do
 
 Informe Phone Number ID, WABA ID e App ID autorizados, URL HTTPS do callback, access token, app secret e verify token. Tokens/segredos são somente de escrita e ficam no cofre criptografado das integrações. Campos secretos vazios mantêm valores salvos; mudar rascunho não substitui snapshot ativo.
 
+O dashboard atual da Meta pode chamar a WABA selecionada de **Messaging Account**. Para uma WABA existente, a Meta conserva o mesmo ID: informe esse WABA/Messaging Account ID existente no campo **WABA ID** do Zigue, não um novo WAAC ID. **Phone Number ID** continua sendo o identificador atual do telefone selecionado. Essa nomenclatura compatível não registra nem migra nada automaticamente. Veja a [evolução do modelo de contas](https://developers.facebook.com/documentation/business-messaging/whatsapp/account-model-evolution/) e a [referência de envio](https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages/) da Meta.
+
 Use o Meta App Dashboard para configurar callback e verify token do webhook do app. O `GET /api/webhooks/meta` público do Zigue verifica o challenge e registra marcador da revisão atual do rascunho. Mudar o rascunho invalida esse contexto de prontidão.
 
 ## Validação e assinatura

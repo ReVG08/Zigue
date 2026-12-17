@@ -9,6 +9,8 @@ This provider uses Meta's hosted Graph API, default **v27.0**. It is separate fr
 
 Provide the authorized Phone Number ID, WABA ID and App ID, an HTTPS callback URL, access token, app secret and verify token. Tokens/secrets are write-only and stored in the encrypted integration vault. Blank secret fields keep saved values; draft changes do not replace the active snapshot.
 
+Meta's current dashboard may call the selected WABA a **Messaging Account**. For an existing WABA, Meta retains the same ID: enter that existing WABA/Messaging Account ID in Zigue's **WABA ID** field, not a new WAAC ID. **Phone Number ID** remains the current selected phone's identifier. This backward-compatible naming does not register or migrate anything automatically. See Meta's [account-model evolution](https://developers.facebook.com/documentation/business-messaging/whatsapp/account-model-evolution/) and [send-messages reference](https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages/).
+
 Use the Meta App Dashboard to configure the app webhook callback and verification token. Zigue's public `GET /api/webhooks/meta` verifies the challenge and records a marker for the current draft revision. Changing the draft invalidates that readiness context.
 
 ## Validation and subscription

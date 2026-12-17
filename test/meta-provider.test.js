@@ -256,3 +256,38 @@ test('Meta mixed batch ignores unsupported or empty message types without poison
   assert.equal(normalized.length, 2); assert.equal(normalized[0].text, textMessage().text.body);
   assert.equal(normalized[1].text, 'PDF still received'); assert.equal(normalized[1].mediaLocator.mime, 'application/pdf');
 });
+
+
+test('Meta accepts full documented 128-character alphanumeric BSUID and parent IDs, rejects 129/130 without network, and keeps mixed batches', async () => {
+  const bodies = []; const { provider, calls } = client({ '30003/messages': ({ init }) => {
+    bodies.push(JSON.parse(init.body)); return json({ messaging_product: 'whatsapp', messages: [{ id: 'wamid.bsuid.boundary.accepted' }] });
+  } });
+  const suffix = 'aZ09'.repeat(32); assert.equal(suffix.length, 128);
+  const valid = ['US.' + suffix, 'BR.ENT.' + suffix];
+  for (const [index, id] of valid.entries()) {
+    const message = { ...textMessage(), from: undefined, from_user_id: id, id: 'wamid.boundary.' + index };
+    const [event] = provider.normalizeInbound(envelope([message]));
+    assert.equal(event.contactId, 'bsuid:' + id);
+    await provider.sendText({ contactId: event.contactId, text: 'Synthetic boundary reply', idempotencyKey: 'bsuid-boundary-' + index, lastInboundAt: clock - 1 });
+    assert.equal(bodies[index].recipient, id); assert.equal(Object.hasOwn(bodies[index], 'to'), false);
+  }
+  const before = calls.length;
+  const invalid = [
+    'US.' + suffix + 'A', 'US.' + suffix + 'A9',
+    'BR.ENT.' + suffix + 'A', 'BR.ENT.' + suffix + 'A9',
+    'US.', 'US.a_b', 'US.a-b'
+  ];
+  for (const id of invalid) {
+    assert.deepEqual(provider.normalizeInbound(envelope([{ ...textMessage(), from: undefined, from_user_id: id }])), []);
+    await assert.rejects(provider.sendText({ contactId: 'bsuid:' + id, text: 'Invalid identity', idempotencyKey: 'bsuid-rejected', lastInboundAt: clock - 1 }), e => e.code === 'META_RECIPIENT_INVALID');
+  }
+  assert.equal(calls.length, before);
+  const mixed = provider.normalizeInbound(envelope([
+    { ...textMessage(), from: undefined, from_user_id: invalid[0], id: 'wamid.too-long' },
+    { ...textMessage(), type: 'reaction', id: 'wamid.reaction' },
+    ...valid.map((id, index) => ({ ...textMessage(), from: undefined, from_user_id: id, id: 'wamid.mixed.boundary.' + index })),
+    textMessage()
+  ]));
+  assert.deepEqual(mixed.map(event => event.contactId), ['bsuid:' + valid[0], 'bsuid:' + valid[1], '15550000001']);
+  assert(mixed.every(event => event.text === textMessage().text.body));
+});
