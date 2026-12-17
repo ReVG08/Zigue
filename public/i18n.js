@@ -3,10 +3,12 @@ import {businessWallTimeToISOString as wallTime,formatBusinessDateInput as dateI
 import {catalogs as coreCatalogs} from './i18n-core.js';
 import {catalogs as moduleCatalogs} from './i18n-modules.js';
 import {catalogs as errorCatalogs} from './i18n-errors.js';
+import {catalogs as integrationCatalogs} from './i18n-integrations.js';
+import {catalogs as transferCatalogs} from './i18n-flow-transfer.js';
 // This module translates explicit interface messages only. Dynamic business content is never scanned.
 export const SUPPORTED_LOCALES=Object.freeze(['pt-BR','en','es','ru','id']);
 export const LANGUAGE_NAMES=Object.freeze({'pt-BR':'Português (Brasil)',en:'English',es:'Español',ru:'Русский',id:'Bahasa Indonesia'});
-export const catalog=Object.fromEntries(SUPPORTED_LOCALES.map(locale=>[locale,{...(coreCatalogs[locale]||{}),...(moduleCatalogs[locale]||{}),...(errorCatalogs[locale]||{})}]));
+export const catalog=Object.fromEntries(SUPPORTED_LOCALES.map(locale=>[locale,{...(coreCatalogs[locale]||{}),...(moduleCatalogs[locale]||{}),...(errorCatalogs[locale]||{}),...(integrationCatalogs[locale]||{}),...(transferCatalogs[locale]||{})}]));
 export const catalogs=catalog;
 const storageKey='zigue.device.locale';
 let current='pt-BR',currentUser=null,apiCall=null,onChange=null,bound=false,changeVersion=0,localeQueue=Promise.resolve(),businessTimezone='America/Sao_Paulo';

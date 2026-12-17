@@ -1,45 +1,35 @@
+[English](docs/en/README.md) · [Português (Brasil)](docs/pt-BR/README.md)
+
 <div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="public/brand/lockup-dark.svg">
-    <img src="public/brand/lockup-light.svg" alt="Zigue" width="240">
-  </picture>
-  <h1>Conversation flows. Predictable outcomes.</h1>
-  <p>Open source, self-hosted conversation automation with a visual editor, an inbox and optional business modules. No AI.</p>
-  <p><a href="docs/README.pt-BR.md">Guia em português</a> · <a href="#quick-start">Quick start</a> · <a href="docs/OPERATIONS.md">Operations</a> · <a href="https://github.com/ReVG08/Zigue/actions/workflows/ci.yml">CI</a> · <a href="LICENSE">MIT license</a></p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="public/brand/lockup-dark.svg">
+  <img src="public/brand/lockup-light.svg" alt="Zigue" width="240">
+</picture>
+<h1>Deterministic conversations. Under your control.</h1>
+<p>Open source, self-hosted conversation flows, an operator inbox and optional business modules. No AI.</p>
 </div>
 
-![Zigue inbox with synthetic conversations](docs/screenshots/inbox-en.png)
+![Zigue conversations with synthetic contacts](docs/screenshots/inbox-en.png)
 
-Zigue runs explicit, versioned conversation graphs: send a message, ask a question, match a response and follow a visible connection. An operator can take over at any point. The built-in simulator works without a phone, a WhatsApp account or an external service.
+Zigue follows an explicit, versioned graph: send, ask, match a condition and follow a visible connection. Operators can take over and return control. Orders and the internal calendar are optional; the conversation editor/runtime is the core.
 
-The current release uses a local mock transport. The optional WAHA adapter is isolated behind a provider interface; real WAHA outbound delivery and account pairing remain blocked. There are no campaigns or bulk-message features.
-
-## What you can do
+## Capabilities
 
 | Area | Included |
 | --- | --- |
-| Flow editor and runtime | Draft/publish, visible edge conditions, numeric text menus, typed questions, global triggers, variables, persistent sessions and event deduplication. |
-| Inbox | One conversation per contact/provider, history, tags, manual takeover and explicit continue/restart when returning control. |
-| Orders — optional | A single **Create order** card collects a sequence of messages, photos and documents into one versioned record. FIFO numbers are reserved on entry; waiting customers do not block ready orders. |
-| Order operations | Private media and original downloads, structured labels, clarification cycles, assignments and a human-written finalization message. Collection complete and order finalized have separate flow outputs. |
-| Internal calendar — optional | Delivery, pickup and deadline events linked to orders, conflict checks for overlapping resource slots and cancellation without deletion. |
-| Scheduled messages | Persistent delays, controlled cancellation and pause during manual control. An idempotent dispatch does not run twice after a restart. |
-| Instance and team | Individual local accounts, session revocation, white-label branding and Glass, Neobrutalist and Classic themes. |
-| Mobile operation | Searchable conversation list, full-screen chat, order and calendar details, and basic flow authoring under **More → Flows**. The advanced map remains optional. |
+| Flows | Draft/publication, visible edge conditions, numeric menus, typed questions, global triggers, literal variables and persistent progress/deduplication. |
+| Inbox/mobile | One history per provider/contact, tags, manual takeover, explicit continue/restart, searchable mobile lists and full-screen chat. |
+| Orders | Grouped labeled text/photo/PDF collection, FIFO reserved on entry, clarifications, private originals and human-written finalization. |
+| Calendar | Internal order delivery/pickup/deadline events and resource conflict checks. |
+| Providers | Local mock, official WAHA Core with authenticated in-app QR, and Meta Cloud API with protected validation and confirmed switching. |
+| Instance | Individual full-access accounts, encrypted integration secrets, white-label identity and Glass/Neobrutalist/Classic themes. |
+| Flow files | Previewed UTF-8 versioned JSON export/import as independent drafts, without customer records, media or configuration secrets. |
 
-Catalog, support tickets and quotations are extension proposals, not implemented modules.
-
-### Interface languages
-
-The interface supports **Português (Brasil)** — the default — **English, Español, Русский and Bahasa Indonesia**. Choose a language on login/setup for that device or while signed in for your account.
-
-Language affects interface text, date/number formatting and plurals. It does **not** translate business names, custom field labels, flow messages, entered content or conversation history. These are interface languages, not promises of regional service availability.
-
-The business time zone is separate from language and browser/server time zones. See [time and scheduling](#time-and-scheduling).
+Catalog, support tickets and quotations remain proposals. No campaigns, AI service or automatic number migration is provided.
 
 ## Quick start
 
-Requirements: Docker Engine or Docker Desktop with Docker Compose v2, and Node.js 24 for the one-time local configuration script. The application image includes its own Node runtime.
+Requires Node.js 24 and Docker Engine/Compose v2. Check image architecture and free space first.
 
 ```sh
 git clone https://github.com/ReVG08/Zigue.git
@@ -50,182 +40,65 @@ docker compose up --build -d --wait
 docker compose ps
 ```
 
-Open **[http://localhost:3210](http://localhost:3210)**. Choose the interface language and create the first local account. There is no default password; use at least 12 characters.
+Open [http://localhost:3210](http://localhost:3210), choose a language and create the first local account. There is no default password. Compose starts official WAHA Core empty; authenticated Settings → WhatsApp prepares/reuses the session and shows its private QR. Pair only an authorized account. The gateway API/dashboard is not publicly exposed.
 
-The setup script creates a private `.env` with new random secrets, without printing their values. It preserves an existing file. Commit only the placeholder [.env.example](.env.example).
-
-Only `app` starts by default. Its port is bound to loopback, and its data is kept in a named volume. The image runs as an unprivileged user with a read-only image filesystem, a writable data volume and a healthcheck.
+For tests **without a phone or WAHA**, use the explicit mock override:
 
 ```sh
-docker compose logs --tail=50 app
-docker compose stop app
-docker compose start app
+docker compose -f compose.yaml -f compose.mock.yaml config --quiet
+docker compose -f compose.yaml -f compose.mock.yaml up --build -d --wait app
 ```
 
-Stopping or recreating the container preserves data. **Do not use `docker compose down -v` to upgrade or stop an installation you want to keep.**
+Native `npm start` defaults to mock and needs no frontend build/production npm dependencies. The setup generator creates private random secrets without printing them and preserves existing `.env`. Publish only the placeholder [environment example](.env.example).
 
-For a first experiment, use only the simulator and synthetic files. The mock provider needs no WhatsApp number, WAHA session or network access.
+See [installation](docs/en/INSTALL.md) for official amd64/arm64 images, HTTPS and the optional Linux host bridge. The app never gets Docker's socket. A provider's acceptance ID is not a delivery receipt; uncertain sends require controlled review, not automatic retry.
 
-> **Verification boundary:** a successful Compose parse is not a container smoke test. The Ubuntu x64 CI workflow builds the app, checks health and verifies order persistence across a container restart with the mock provider. Check its actual result before a server trial; local native tests alone do not establish Docker or VPS readiness.
+## Provider switching
 
-### Run directly with Node
+WAHA uses its documented Core API and WEBJS. Meta has separate write-only settings, token/scopes/phone/WABA/app/callback checks and a same-revision verified HTTPS handshake. Readiness expires; a separate confirmation revalidates before activating Meta.
 
-No frontend build or production npm dependencies are required.
+Only after that commit may a narrow optional host bridge retire this installation's managed WAHA container. Images, volumes, conversations and orders are preserved. External WAHA is untouched; unavailable cleanup stays pending/manual. Returning to WAHA is explicit and requires a working authorized session. No historical replay or silent fallback occurs.
 
-```sh
-node scripts/setup-env.mjs
-npm start
-```
+Free-form Meta sends require a verified inbound within the 24-hour window; no automatic template bypass exists. See [provider operations](docs/en/INTEGRATIONS.md), [WAHA](docs/en/WAHA.md) and [Meta](docs/en/META.md). Implemented adapters/fake tests do not prove a live account's delivery or regional availability.
 
-The server listens on `127.0.0.1:3210` by default. Node.js 24 is required for `node:sqlite`. Development/browser-test dependencies are separate.
+## Language, identity and time
 
-## A first flow
+The UI supports **Português (Brasil)** by default, **English, Español, Русский and Bahasa Indonesia**. The choice persists per user; login/setup can save a device preference. These are interface languages, not service-coverage promises. Stored messages, names, custom labels and conversations remain untouched.
 
-1. Open **Flows**, choose an example or create a flow.
-2. Add **Send message**, **Ask**, **Create order**, human handoff or other supported cards.
-3. Connect outputs to destinations. An **Ask** card waits for a new input; click an edge to set its condition, such as exact response `1` or `2`.
-4. Save a draft, publish it and test with a synthetic contact in **Simulator**.
+Dates use the configured business IANA zone, default `America/Sao_Paulo`, with UTC instants stored independently. Changing language or browser/server zone does not reschedule anything. **17 December 2026, 23:55 São Paulo** remains **18 December 2026, 02:55 UTC**.
 
-A message card sends and follows its automatic connection; an ask card waits. Without a matching edge or configured fallback, invalid input does not advance. Global triggers run before local options only while automation is active. There are no mandatory shortcuts.
-
-Published versions are fixed for conversations that have already started. Editing a draft does not rewrite an active session, an existing order or its field labels. Flow content and response matching are authored by the business and are independent of the interface language.
-
-![Visual flow editor with synthetic content](docs/screenshots/editor-en.png)
+![Visual editor with synthetic content](docs/screenshots/editor-en.png)
 
 <p align="center">
-  <img src="docs/screenshots/mobile-en.png" alt="Mobile conversation list with synthetic contacts" width="260">
-  <img src="docs/screenshots/mobile-chat-en.png" alt="Full-screen mobile conversation with synthetic content" width="260">
+  <img src="docs/screenshots/mobile-en.png" alt="Mobile synthetic conversation list" width="260">
+  <img src="docs/screenshots/mobile-chat-en.png" alt="Full-screen synthetic conversation" width="260">
 </p>
 
-### Orders are an optional module
+## Security and operation
 
-The flow editor and runtime are the core. Switch Orders off and you can still run complete price, support or information flows, use the inbox and test in the simulator. Existing orders remain available in storage; automatic creation stops.
+All active users have full access; no RBAC/public signup exists. Sessions, raw-body webhook signatures, upload types/sizes and private downloads are validated. Provider secrets are write-only and encrypted locally; back up the matching integration database/key with the complete stopped data directory.
 
-One **Create order** card holds an ordered list of collection steps. Each step has exactly three authoring fields: the message to send, the expected type (**Message**, **Photo** or **Document/PDF**) and a free label for the order record. A wrong type neither advances nor overwrites a previous answer. Connect the card's **After collection** and **After finalization** outputs independently.
+Before upgrades, take a private complete backup and preserve volumes. Never use `down -v` as an upgrade step. See [backups/upgrades/troubleshooting](docs/en/OPERATIONS.md), [security](docs/en/SECURITY.md) and [configuration](docs/en/CONFIGURATION.md). Publishing source does not deploy a VPS, reverse proxy, certificate or real account.
 
-The order number is reserved when collection begins. It stays predictable while another, later order becomes ready first. Operators can inspect all answers and media, request clarifications and explicitly finalize an order with a message they write. A failed send leaves the order open; repeating the same confirmed operation does not duplicate it.
+![Structured order with a synthetic photo](docs/screenshots/order-en.png)
 
-![Order detail with a labeled synthetic photo and original download](docs/screenshots/order-en.png)
+## Guides in English
 
-## Configuration
+[Product](docs/en/PRODUCT.md) · [Install](docs/en/INSTALL.md) · [Operators](docs/en/OPERATORS.md) · [Architecture](docs/en/ARCHITECTURE.md) · [Modules](docs/en/MODULES.md) · [Runtime/API contract](docs/en/CONTRACT.md) · [Integrations](docs/en/INTEGRATIONS.md) · [Security](docs/en/SECURITY.md) · [Operations](docs/en/OPERATIONS.md) · [Configuration](docs/en/CONFIGURATION.md) · [WAHA](docs/en/WAHA.md) · [Meta](docs/en/META.md) · [Flow/mobile behavior](docs/en/MOBILE.md) · [Design](docs/en/DESIGN.md) · [Brand](docs/en/BRAND.md) · [Verification](docs/en/VERIFICATION.md) · [Dependencies](docs/en/DEPENDENCIES.md) · [Contributing](docs/en/CONTRIBUTING.md).
 
-Copy no real credentials into the repository. [`.env.example`](.env.example) documents the supported environment settings; [the operations guide](docs/OPERATIONS.md) explains backups, upgrades and access boundaries.
+Every guide has a full Portuguese counterpart linked at the top.
 
-| Setting | Purpose |
-| --- | --- |
-| `HOST`, `PORT` | Native listen address and host-facing port. Compose keeps the application port internal and binds the host port to loopback. |
-| `PUBLIC_ORIGIN` | Exact browser origin allowed for mutations. Update it when changing the port or placing the app behind HTTPS. |
-| `DATA_DIR` | Private persistent directory; Compose uses `/app/data` on a named volume. |
-| `PROVIDER` | Defaults to `mock`. Keep this for tests without a number. |
-| `WEBHOOK_SECRET` | Random webhook authentication secret generated locally. |
-| `WAHA_URL`, `WAHA_API_KEY`, `WAHA_SESSION`, `WAHA_IMAGE` | Optional gateway settings. They are unused by the mock provider. |
-
-All active users have **full access**, including users, private media and instance settings. There is no role-based access control or public signup. New team accounts receive a locally chosen temporary password and must replace it on first login; SMTP is not required. Deactivation revokes sessions, and the last active user cannot be deactivated.
-
-Business variables such as `{{empresa.nome}}` and `{{entrega.prazo_estimado}}` can be inserted into flow messages. Values are literal data, not executable code. Missing variables require a configured fallback or produce a readable error. Orders preserve the delivery estimate captured when they were opened; changing the current business default does not silently change old commitments.
-
-### Time and scheduling
-
-Instants are stored as UTC timestamps. Operational dates and calendar input use the configured business IANA time zone, defaulting to **`America/Sao_Paulo`**. The interface language changes formatting, not the business time zone or the stored instant.
-
-For example, **17 December 2026 at 23:55 in São Paulo** is **18 December 2026 at 02:55 UTC**. Switching the UI from Portuguese to Indonesian, reloading in a Jakarta browser or running the server in UTC must preserve that instant and display it according to the same business-zone policy. A due synthetic dispatch still runs once. Ambiguous or nonexistent daylight-saving wall times are rejected rather than silently shifted.
-
-The calendar is internal. There is no Google Calendar, Outlook or regional service integration.
-
-## Architecture
-
-```mermaid
-flowchart LR
-    UI["Web UI · desktop and mobile"] --> API["Node HTTP API"]
-    API --> Runtime["Versioned deterministic runtime"]
-    Runtime --> SQLite["Private SQLite state"]
-    API --> Files["Private media and branding"]
-    Runtime --> Provider["Provider interface"]
-    Provider --> Mock["Local mock transport"]
-    Provider -. optional adapter .-> WAHA["WAHA gateway"]
-```
-
-A single Node process owns a local SQLite data directory. Conversation progress, flow/model versions, deduplication, order collection, sessions and scheduled work persist locally. Media originals stay private and require an authenticated download. Do not share one data directory between replicas or use a network filesystem.
-
-There is no AI model, inference service, prompt interpretation or AI API key in the product. Conditions are explicit rules.
-
-### WAHA is optional and unofficial
-
-WAHA is an unofficial WhatsApp HTTP API, not a Meta service. Its capabilities vary by release and engine; changes upstream can break behavior or restrict a number. Use only authorized accounts and data. Zigue does not provide protection bypasses or evasion mechanisms.
-
-The app joins the standard `frontend` bridge for its loopback-published HTTP port and the internal `backend` network for the optional provider. The WAHA gateway joins **only `backend`**: no gateway port is published, no real session is created and that network has no outbound Internet route. This is a lab definition, not an operational connected WhatsApp deployment. The current app blocks real WAHA outbound finalization and pairing; mock tests are not proof of delivery through WhatsApp.
-
-Review [WAHA capabilities and limits](docs/WAHA.md) before changing the provider. Choose an official image for the host architecture and verify its tag/digest. Do not assume a paid, engine-specific or version-specific feature is available in every Core installation.
-
-## Security and operations
-
-- Local passwords use salted hashes; authenticated cookies are not readable by JavaScript.
-- Mutations validate origin and use an application header. WAHA webhooks require an independent HMAC signature.
-- Uploads have a size limit, a type allowlist and content validation. Conversation attachments and their original downloads remain private.
-- Name/logo/theme information is intentionally public for the login screen. Do not upload private content as instance branding.
-- `.env`, data directories, session files, media, dumps, caches and backups must stay outside Git and public image assets.
-
-An Internet-facing trial needs an explicitly authorized host, HTTPS, a correct `PUBLIC_ORIGIN`, private backups and reviewed access. Publishing source does not deploy a service. See [operations](docs/OPERATIONS.md) for upgrade and recovery steps.
-
-### Backups and upgrades
-
-Stop the application before copying **all** of `DATA_DIR` to a private location outside the checkout, including authentication, state, media and branding. Protect `.env` separately. A single live SQLite file is not a complete backup.
-
-Before an upgrade, take a consistent backup and select a reviewed commit/release. Rebuild and recreate the app while keeping its volume:
-
-```sh
-docker compose build app
-docker compose up -d --wait app
-docker compose ps
-```
-
-Verify login, a saved order/conversation and an authenticated original download. Do not run `down -v` or restore only part of an instance. See [backup, restore and upgrade procedures](docs/OPERATIONS.md#private-backup).
-
-### Troubleshooting
-
-| Symptom | First check |
-| --- | --- |
-| Cannot open the app | Check `docker compose ps`, its health and the loopback host port. A local binding is not a public URL. |
-| Saving fails with an origin error | Match `PUBLIC_ORIGIN` to the browser's exact origin; keep validation enabled. |
-| A photo/PDF step does not advance | Supply the expected file type. Text or “yes” is not an attachment. |
-| Order remains open after sending | A failed/pending finalization must preserve it. Review the error before retrying. |
-| Scheduled message waits during takeover | Return control explicitly; changing language does not resume automation. |
-| Different date formatting | Check the business time zone; locale must not move the stored instant. |
-| Container build or WAHA fails | Review [operations](docs/OPERATIONS.md#troubleshooting), image architecture and [provider limits](docs/WAHA.md). |
-
-## Tests and CI
+## Checks and license
 
 ```sh
 npm ci
-npm test
 npm run check
+npm run check:docs
+npm test
 PLAYWRIGHT_BROWSERS_PATH=.cache/playwright npx playwright install chromium
 PLAYWRIGHT_BROWSERS_PATH=.cache/playwright npm run test:ui
 ```
 
-The [CI workflow](.github/workflows/ci.yml) runs on Ubuntu x64 with the mock transport and synthetic data. It covers native/API tests, browser tests and a Compose build/health/restart smoke. The smoke runs `scripts/smoke-compose.mjs` before and after a controlled `docker compose restart app`; no WhatsApp account or repository secret is needed.
+Use the [CI run for the exact commit](https://github.com/ReVG08/Zigue/actions/workflows/ci.yml). Compose parsing/native tests do not prove container execution or VPS readiness. Chromium viewports do not prove Safari/iPhone, installed PWA or live provider behavior. Screenshots above use English UI, a fresh mock instance and generated synthetic people/files.
 
-To regenerate the documentation images after installing the browser, run `PLAYWRIGHT_BROWSERS_PATH=.cache/playwright node scripts/capture-readme.mjs`. The script creates a fresh mock instance, generates its own synthetic media and removes its temporary data after capture.
-
-Local checks and a green workflow only cover the tested environment. They do not prove real WhatsApp delivery, Safari/iPhone behavior or production readiness for a particular VPS.
-
-## Documentation
-
-| Guide | Language |
-| --- | --- |
-| [Complete usage guide](docs/README.pt-BR.md) | Português (Brasil) |
-| [Operations, backups and troubleshooting](docs/OPERATIONS.md) | English |
-| [Runtime and flow contract](docs/CONTRACT.md) | Português (Brasil) |
-| [Modules and extension boundaries](docs/MODULES.md) | Português (Brasil) |
-| [Accounts and configuration](docs/CONFIGURATION.md) | Português (Brasil) |
-| [Mobile behavior](docs/MOBILE.md) | Português (Brasil) |
-| [Brand kit](docs/BRAND.md) | Português (Brasil) |
-| [WAHA capabilities](docs/WAHA.md) | Português (Brasil) |
-| [Dependencies and licenses](docs/DEPENDENCIES.md) | Português (Brasil) |
-| [Release verification](docs/VERIFICATION.md) | English |
-
-## License
-
-Zigue's own code, vector assets and synthetic examples are licensed under [MIT](LICENSE). Dependencies and the separate WAHA service retain their own licenses and terms; see [dependency notices](docs/DEPENDENCIES.md).
-
-The screenshots above are captured from the running application with synthetic names, files and conversations. They contain no customer records, real WhatsApp sessions or private instance data.
+Own code/assets use [MIT](LICENSE), **Copyright (c) 2026 Grupo RG Innovation Team**. WAHA remains a separate official upstream Apache-2.0 service; other software/services retain their [licenses and terms](docs/en/DEPENDENCIES.md).

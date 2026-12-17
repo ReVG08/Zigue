@@ -1,0 +1,18 @@
+# Optional Linux host manager. Install scripts/install-host-control.sh first.
+# The app receives only this narrow authenticated socket, never docker.sock.
+services:
+  app:
+    environment:
+      ZIGUE_HOST_SOCKET: /run/zigue-host/control.sock
+      ZIGUE_HOST_KEY_FILE: /run/zigue-host-key/key
+    group_add:
+      - "${ZIGUE_HOST_GID:?Run the optional host-control installer first}"
+    volumes:
+      - type: bind
+        source: /run/zigue-host
+        target: /run/zigue-host
+        read_only: true
+      - type: bind
+        source: /etc/zigue-host/client
+        target: /run/zigue-host-key
+        read_only: true

@@ -11,7 +11,9 @@ services:
       NODE_ENV: production
       TZ: ${TZ:-UTC}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:3210}
-      PROVIDER: ${PROVIDER:-mock}
+      # Native .env defaults to mock; this VPS composition defaults to WAHA.
+      PROVIDER: waha
+      WAHA_MANAGED: "true"
       WEBHOOK_SECRET: ${WEBHOOK_SECRET:?Run node scripts/setup-env.mjs first}
       WAHA_URL: http://waha:3000
       WAHA_API_KEY: ${WAHA_API_KEY:-}
@@ -21,7 +23,7 @@ services:
     volumes:
       - zigue_data:/app/data
     # A standard bridge is required for Linux host loopback port publishing.
-    # The provider remains confined to the separate internal backend network.
+    # The gateway API is private; only WAHA has its own outbound network.
     networks:
       - frontend
       - backend
@@ -39,10 +41,10 @@ services:
       start_period: 10s
       retries: 3
 
-  # Laboratório opcional: sem criação de sessão, pareamento ou porta publicada.
+  # Official upstream Core: empty until an authenticated operator bootstraps it.
+  # No gateway ports or dashboard are published.
   waha:
-    profiles: ["waha"]
-    image: ${WAHA_IMAGE:-devlikeapro/waha:arm-2026.6.1@sha256:fad6ecc36d5bbe1376773882f3ced5c73aff92883bf8785bc4656af3f4fd6a92}
+    image: ${WAHA_IMAGE:-devlikeapro/waha:latest-2026.11.1@sha256:10269d02a020472ca6ed6d58a3a7c3a67cae6a551bb45ebdfe3492077121feaf}
     init: true
     restart: unless-stopped
     environment:
@@ -70,11 +72,16 @@ services:
       - waha_media:/app/.media
     networks:
       - backend
+      - waha_egress
+    labels:
+      io.zigue.managed: "true"
+      io.zigue.role: whatsapp-sidecar
+      io.zigue.manager: host-v1
     shm_size: 256mb
     security_opt:
       - no-new-privileges:true
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health',{headers:{'X-Api-Key':process.env.WAHA_API_KEY}}).then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/server/version',{headers:{'X-Api-Key':process.env.WAHA_API_KEY}}).then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
       start_period: 40s
@@ -91,3 +98,6 @@ networks:
     internal: false
   backend:
     internal: true
+  waha_egress:
+    driver: bridge
+    internal: false

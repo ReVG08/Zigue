@@ -2,7 +2,7 @@
   "name": "zigue",
   "version": "0.1.0",
   "private": true,
-  "description": "Fluxos determinísticos e pedidos por conversa. Open source, self-hosted e sem IA.",
+  "description": "Deterministic, self-hosted conversation automation with optional business modules. No AI.",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -14,9 +14,19 @@
     "test": "node --test test/*.test.js",
     "check": "node scripts/check-syntax.mjs",
     "test:ui": "PLAYWRIGHT_BROWSERS_PATH=.cache/playwright playwright test",
-    "check:i18n": "node --test test/i18n-catalog.test.js"
+    "check:i18n": "node --test test/i18n-catalog.test.js",
+    "check:docs": "node scripts/check-docs.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0"
+  },
+  "author": "Grupo RG Innovation Team",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ReVG08/Zigue.git"
+  },
+  "homepage": "https://github.com/ReVG08/Zigue#readme",
+  "bugs": {
+    "url": "https://github.com/ReVG08/Zigue/issues"
   }
 }

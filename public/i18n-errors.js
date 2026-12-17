@@ -1267,6 +1267,724 @@ export const catalogs={
   }
 };
 
+// Explicit provider diagnostics and stable internal codes; never translate arbitrary upstream text.
+const providerDiagnostics=[
+  [
+    "integration_configuration_invalid",
+    "Configuração de integração inválida.",
+    "Invalid integration configuration.",
+    "Configuración de integración no válida.",
+    "Неверная конфигурация интеграции.",
+    "Konfigurasi integrasi tidak valid."
+  ],
+  [
+    "integration_confirmation_required",
+    "Confirme explicitamente a troca de provedor.",
+    "Explicitly confirm the provider switch.",
+    "Confirma explícitamente el cambio de proveedor.",
+    "Явно подтвердите смену провайдера.",
+    "Konfirmasikan pergantian penyedia secara eksplisit."
+  ],
+  [
+    "integration_key_invalid",
+    "A chave privada das integrações é inválida. Restaure um backup completo.",
+    "The private integration key is invalid. Restore a complete backup.",
+    "La clave privada de las integraciones no es válida. Restaura una copia completa.",
+    "Закрытый ключ интеграций недействителен. Восстановите полную резервную копию.",
+    "Kunci privat integrasi tidak valid. Pulihkan cadangan lengkap."
+  ],
+  [
+    "integration_key_missing",
+    "A chave privada das integrações está ausente. Restaure um backup completo.",
+    "The private integration key is missing. Restore a complete backup.",
+    "Falta la clave privada de las integraciones. Restaura una copia completa.",
+    "Отсутствует закрытый ключ интеграций. Восстановите полную резервную копию.",
+    "Kunci privat integrasi tidak ditemukan. Pulihkan cadangan lengkap."
+  ],
+  [
+    "integration_provider_invalid",
+    "Escolha um provedor disponível.",
+    "Choose an available provider.",
+    "Elige un proveedor disponible.",
+    "Выберите доступного провайдера.",
+    "Pilih penyedia yang tersedia."
+  ],
+  [
+    "integration_storage_invalid",
+    "O armazenamento privado das integrações é inválido.",
+    "The private integration storage is invalid.",
+    "El almacenamiento privado de las integraciones no es válido.",
+    "Недействительное закрытое хранилище интеграций.",
+    "Penyimpanan privat integrasi tidak valid."
+  ],
+  [
+    "integration_storage_unreadable",
+    "Não foi possível abrir as integrações. Restaure os dados e a chave do mesmo backup.",
+    "Could not open integrations. Restore the data and key from the same backup.",
+    "No se pudieron abrir las integraciones. Restaura los datos y la clave de la misma copia.",
+    "Не удалось открыть интеграции. Восстановите данные и ключ из одной резервной копии.",
+    "Integrasi tidak dapat dibuka. Pulihkan data dan kunci dari cadangan yang sama."
+  ],
+  [
+    "integration_store_closed",
+    "As integrações estão sendo encerradas. Tente novamente após reiniciar o app.",
+    "Integrations are shutting down. Try again after restarting the app.",
+    "Las integraciones se están cerrando. Reintenta después de reiniciar la aplicación.",
+    "Интеграции завершают работу. Повторите попытку после перезапуска приложения.",
+    "Integrasi sedang ditutup. Coba lagi setelah aplikasi dimulai ulang."
+  ],
+  [
+    "meta_adapter_unavailable",
+    "O adaptador Meta não está disponível nesta instalação.",
+    "The Meta adapter is unavailable in this installation.",
+    "El adaptador Meta no está disponible en esta instalación.",
+    "Адаптер Meta недоступен в этой установке.",
+    "Adaptor Meta tidak tersedia di instalasi ini."
+  ],
+  [
+    "meta_configuration_changed",
+    "A configuração Meta mudou. Valide novamente antes de ativar.",
+    "Meta configuration changed. Validate it again before activation.",
+    "La configuración Meta cambió. Vuelve a validarla antes de activarla.",
+    "Конфигурация Meta изменилась. Проверьте её снова перед активацией.",
+    "Konfigurasi Meta berubah. Validasi ulang sebelum aktivasi."
+  ],
+  [
+    "meta_configuration_incomplete",
+    "Preencha toda a configuração Meta antes de continuar.",
+    "Complete the Meta configuration before continuing.",
+    "Completa la configuración Meta antes de continuar.",
+    "Заполните конфигурацию Meta перед продолжением.",
+    "Lengkapi konfigurasi Meta sebelum melanjutkan."
+  ],
+  [
+    "meta_configuration_invalid",
+    "Configuração Meta inválida ou incompleta.",
+    "Invalid or incomplete Meta configuration.",
+    "Configuración Meta no válida o incompleta.",
+    "Неверная или неполная конфигурация Meta.",
+    "Konfigurasi Meta tidak valid atau belum lengkap."
+  ],
+  [
+    "meta_subscription_failed",
+    "A assinatura do webhook Meta falhou. O provedor ativo foi preservado.",
+    "Meta webhook subscription failed. The active provider was preserved.",
+    "Falló la suscripción del webhook Meta. Se conservó el proveedor activo.",
+    "Не удалось подписать вебхук Meta. Активный провайдер сохранён.",
+    "Langganan webhook Meta gagal. Penyedia aktif tetap dipertahankan."
+  ],
+  [
+    "meta_subscription_unavailable",
+    "A assinatura do webhook Meta não está disponível.",
+    "Meta webhook subscription is unavailable.",
+    "La suscripción del webhook Meta no está disponible.",
+    "Подписка на вебхук Meta недоступна.",
+    "Langganan webhook Meta tidak tersedia."
+  ],
+  [
+    "meta_validation_expired",
+    "A validação Meta expirou. Valide novamente antes de ativar.",
+    "Meta validation expired. Validate it again before activation.",
+    "La validación Meta caducó. Vuelve a validar antes de activar.",
+    "Срок проверки Meta истёк. Проверьте снова перед активацией.",
+    "Validasi Meta kedaluwarsa. Validasi ulang sebelum aktivasi."
+  ],
+  [
+    "meta_validation_required",
+    "Valide a configuração Meta e o webhook antes de ativar.",
+    "Validate Meta configuration and the webhook before activation.",
+    "Valida la configuración Meta y el webhook antes de activar.",
+    "Проверьте конфигурацию Meta и вебхук перед активацией.",
+    "Validasi konfigurasi Meta dan webhook sebelum aktivasi."
+  ],
+  [
+    "meta_webhook_https_required",
+    "Configure uma URL HTTPS pública para o webhook Meta.",
+    "Configure a public HTTPS URL for the Meta webhook.",
+    "Configura una URL HTTPS pública para el webhook Meta.",
+    "Укажите публичный HTTPS-адрес вебхука Meta.",
+    "Konfigurasikan URL HTTPS publik untuk webhook Meta."
+  ],
+  [
+    "meta_local_handshake_required",
+    "Conclua a verificação do webhook Meta nesta instância.",
+    "Complete Meta webhook verification on this instance.",
+    "Completa la verificación del webhook Meta en esta instancia.",
+    "Завершите проверку вебхука Meta в этой установке.",
+    "Selesaikan verifikasi webhook Meta pada instans ini."
+  ],
+  [
+    "provider_validation_failed",
+    "Não foi possível validar o provedor. Confira a configuração e tente novamente.",
+    "Could not validate the provider. Check the configuration and try again.",
+    "No se pudo validar el proveedor. Revisa la configuración y vuelve a intentar.",
+    "Не удалось проверить провайдера. Проверьте конфигурацию и повторите попытку.",
+    "Penyedia tidak dapat divalidasi. Periksa konfigurasi dan coba lagi."
+  ],
+  [
+    "waha_adapter_unavailable",
+    "O adaptador WAHA não está disponível nesta instalação.",
+    "The WAHA adapter is unavailable in this installation.",
+    "El adaptador WAHA no está disponible en esta instalación.",
+    "Адаптер WAHA недоступен в этой установке.",
+    "Adaptor WAHA tidak tersedia di instalasi ini."
+  ],
+  [
+    "waha_configuration_incomplete",
+    "Configure o WAHA e seu segredo de webhook antes de continuar.",
+    "Configure WAHA and its webhook secret before continuing.",
+    "Configura WAHA y su secreto de webhook antes de continuar.",
+    "Настройте WAHA и секрет вебхука перед продолжением.",
+    "Konfigurasikan WAHA dan rahasia webhook sebelum melanjutkan."
+  ],
+  [
+    "waha_configuration_invalid",
+    "Configuração WAHA inválida.",
+    "Invalid WAHA configuration.",
+    "Configuración WAHA no válida.",
+    "Неверная конфигурация WAHA.",
+    "Konfigurasi WAHA tidak valid."
+  ],
+  [
+    "waha_host_action_pending",
+    "A ação no serviço WAHA está pendente. Confira o instalador e tente novamente.",
+    "The WAHA service action is pending. Check the installer and try again.",
+    "La acción en el servicio WAHA está pendiente. Revisa el instalador y reintenta.",
+    "Действие со службой WAHA ожидает выполнения. Проверьте установщик и повторите попытку.",
+    "Tindakan layanan WAHA tertunda. Periksa penginstal dan coba lagi."
+  ],
+  [
+    "waha_host_action_required",
+    "Inicie o serviço WAHA manualmente nesta instalação antes de continuar.",
+    "Start the WAHA service manually in this installation before continuing.",
+    "Inicia manualmente el servicio WAHA en esta instalación antes de continuar.",
+    "Запустите службу WAHA вручную в этой установке перед продолжением.",
+    "Mulai layanan WAHA secara manual di instalasi ini sebelum melanjutkan."
+  ],
+  [
+    "waha_ownership_confirmation_required",
+    "Confirme que você controla esta instalação e a sessão WAHA.",
+    "Confirm that you control this installation and the WAHA session.",
+    "Confirma que controlas esta instalación y la sesión WAHA.",
+    "Подтвердите, что вы управляете этой установкой и сессией WAHA.",
+    "Konfirmasikan bahwa Anda mengendalikan instalasi dan sesi WAHA ini."
+  ],
+  [
+    "waha_session_not_ready",
+    "A sessão WAHA ainda não está conectada. Confira o estado e o QR.",
+    "The WAHA session is not connected yet. Check its status and QR.",
+    "La sesión WAHA aún no está conectada. Revisa su estado y el QR.",
+    "Сессия WAHA ещё не подключена. Проверьте состояние и QR-код.",
+    "Sesi WAHA belum terhubung. Periksa status dan QR."
+  ],
+  [
+    "external_waha_unchanged",
+    "O WAHA externo não foi alterado.",
+    "External WAHA was not changed.",
+    "No se modificó el WAHA externo.",
+    "Внешний WAHA не изменён.",
+    "WAHA eksternal tidak diubah."
+  ],
+  [
+    "host_bridge_unconfigured",
+    "A remoção do WAHA exige uma ação manual no host desta instalação.",
+    "Removing WAHA requires a manual action on this installation’s host.",
+    "Eliminar WAHA requiere una acción manual en el host de esta instalación.",
+    "Для удаления WAHA требуется ручное действие на хосте этой установки.",
+    "Penghapusan WAHA memerlukan tindakan manual pada host instalasi ini."
+  ],
+  [
+    "provider_changed",
+    "O provedor ou a sessão mudou. Este envio antigo foi cancelado.",
+    "The provider or session changed. This old dispatch was cancelled.",
+    "El proveedor o la sesión cambió. Se canceló este envío anterior.",
+    "Провайдер или сессия изменились. Эта старая отправка отменена.",
+    "Penyedia atau sesi berubah. Pengiriman lama ini dibatalkan."
+  ],
+  [
+    "service_window_closed",
+    "A janela de atendimento terminou. Use um modelo aprovado ou aguarde nova mensagem do contato.",
+    "The customer service window closed. Use an approved template or wait for a new customer message.",
+    "La ventana de atención terminó. Usa una plantilla aprobada o espera un nuevo mensaje del contacto.",
+    "Окно обслуживания закрыто. Используйте одобренный шаблон или дождитесь нового сообщения клиента.",
+    "Jendela layanan pelanggan berakhir. Gunakan templat yang disetujui atau tunggu pesan baru dari kontak."
+  ],
+  [
+    "delivery_uncertain",
+    "O resultado do envio é incerto. Confira o histórico antes de reenviar; não haverá repetição automática.",
+    "The delivery result is uncertain. Check the history before resending; it will not retry automatically.",
+    "El resultado del envío es incierto. Revisa el historial antes de reenviar; no se repetirá automáticamente.",
+    "Результат отправки неизвестен. Проверьте историю перед повторной отправкой; автоматического повтора не будет.",
+    "Hasil pengiriman tidak pasti. Periksa riwayat sebelum mengirim ulang; tidak ada percobaan ulang otomatis."
+  ],
+  [
+    "delivery_failed",
+    "O envio falhou. Confira o motivo e confirme uma nova tentativa.",
+    "Delivery failed. Check the reason and confirm a retry.",
+    "El envío falló. Revisa el motivo y confirma un nuevo intento.",
+    "Отправка не удалась. Проверьте причину и подтвердите повторную попытку.",
+    "Pengiriman gagal. Periksa penyebabnya dan konfirmasikan percobaan ulang."
+  ],
+  [
+    "dispatch_key_conflict",
+    "Esta solicitação de envio já foi usada com outro conteúdo ou contato.",
+    "This dispatch request was already used with different content or a different contact.",
+    "Esta solicitud de envío ya se usó con otro contenido o contacto.",
+    "Этот запрос отправки уже использован с другим содержимым или контактом.",
+    "Permintaan pengiriman ini sudah digunakan dengan isi atau kontak lain."
+  ],
+  [
+    "conversation_missing",
+    "A conversa vinculada ao envio não foi encontrada.",
+    "The conversation linked to this dispatch was not found.",
+    "No se encontró la conversación vinculada al envío.",
+    "Связанный с отправкой разговор не найден.",
+    "Percakapan yang terkait dengan pengiriman tidak ditemukan."
+  ],
+  [
+    "media_missing",
+    "O anexo privado deste envio não foi encontrado.",
+    "The private attachment for this dispatch was not found.",
+    "No se encontró el archivo privado adjunto de este envío.",
+    "Закрытое вложение для этой отправки не найдено.",
+    "Lampiran privat untuk pengiriman ini tidak ditemukan."
+  ],
+  [
+    "dispatch_retry_confirmation_required",
+    "Confirme explicitamente uma nova tentativa deste envio.",
+    "Explicitly confirm a retry of this dispatch.",
+    "Confirma explícitamente un nuevo intento de este envío.",
+    "Явно подтвердите повторную попытку этой отправки.",
+    "Konfirmasikan secara eksplisit percobaan ulang pengiriman ini."
+  ],
+  [
+    "dispatch_retry_unavailable",
+    "Este envio não permite uma nova tentativa automática. Confira seu estado.",
+    "This dispatch cannot be retried automatically. Check its status.",
+    "Este envío no admite un nuevo intento automático. Revisa su estado.",
+    "Эту отправку нельзя повторить автоматически. Проверьте её состояние.",
+    "Pengiriman ini tidak dapat dicoba ulang secara otomatis. Periksa statusnya."
+  ],
+  [
+    "Sessão WAHA inválida.",
+    "Sessão WAHA inválida.",
+    "Invalid WAHA session.",
+    "Sesión WAHA no válida.",
+    "Недействительная сессия WAHA.",
+    "Sesi WAHA tidak valid."
+  ],
+  [
+    "Configure o endereço e a chave privada do WAHA.",
+    "Configure o endereço e a chave privada do WAHA.",
+    "Configure the WAHA address and private API key.",
+    "Configura la dirección y la clave privada de WAHA.",
+    "Укажите адрес и закрытый ключ API WAHA.",
+    "Konfigurasikan alamat dan kunci API privat WAHA."
+  ],
+  [
+    "Resposta WAHA acima do limite.",
+    "Resposta WAHA acima do limite.",
+    "WAHA response exceeds the limit.",
+    "La respuesta WAHA supera el límite.",
+    "Ответ WAHA превышает лимит.",
+    "Respons WAHA melebihi batas."
+  ],
+  [
+    "Resposta WAHA inválida.",
+    "Resposta WAHA inválida.",
+    "Invalid WAHA response.",
+    "Respuesta WAHA no válida.",
+    "Недействительный ответ WAHA.",
+    "Respons WAHA tidak valid."
+  ],
+  [
+    "Confirmação de envio WAHA desconhecida. Verifique antes de tentar novamente.",
+    "Confirmação de envio WAHA desconhecida. Verifique antes de tentar novamente.",
+    "WAHA delivery confirmation is unknown. Check before retrying.",
+    "La confirmación de envío WAHA es desconocida. Comprueba antes de reintentar.",
+    "Подтверждение отправки WAHA неизвестно. Проверьте перед повтором.",
+    "Konfirmasi pengiriman WAHA tidak diketahui. Periksa sebelum mencoba lagi."
+  ],
+  [
+    "WAHA indisponível. Tente novamente.",
+    "WAHA indisponível. Tente novamente.",
+    "WAHA is unavailable. Try again.",
+    "WAHA no está disponible. Vuelve a intentar.",
+    "WAHA недоступен. Повторите попытку.",
+    "WAHA tidak tersedia. Coba lagi."
+  ],
+  [
+    "Requisição WAHA recusada.",
+    "Requisição WAHA recusada.",
+    "WAHA request rejected.",
+    "Solicitud WAHA rechazada.",
+    "Запрос WAHA отклонён.",
+    "Permintaan WAHA ditolak."
+  ],
+  [
+    "Contato WAHA inválido.",
+    "Contato WAHA inválido.",
+    "Invalid WAHA contact.",
+    "Contacto WAHA no válido.",
+    "Недействительный контакт WAHA.",
+    "Kontak WAHA tidak valid."
+  ],
+  [
+    "Mídia WAHA acima de 5 MB ou indisponível.",
+    "Mídia WAHA acima de 5 MB ou indisponível.",
+    "WAHA media exceeds 5 MB or is unavailable.",
+    "El archivo WAHA supera los 5 MB o no está disponible.",
+    "Медиафайл WAHA превышает 5 МБ или недоступен.",
+    "Media WAHA melebihi 5 MB atau tidak tersedia."
+  ],
+  [
+    "Endereço do webhook WAHA inválido.",
+    "Endereço do webhook WAHA inválido.",
+    "Invalid WAHA webhook address.",
+    "Dirección del webhook WAHA no válida.",
+    "Неверный адрес вебхука WAHA.",
+    "Alamat webhook WAHA tidak valid."
+  ],
+  [
+    "Configure um segredo de webhook com pelo menos 32 caracteres.",
+    "Configure um segredo de webhook com pelo menos 32 caracteres.",
+    "Configure a webhook secret with at least 32 characters.",
+    "Configura un secreto de webhook de al menos 32 caracteres.",
+    "Укажите секрет вебхука длиной не менее 32 символов.",
+    "Konfigurasikan rahasia webhook dengan minimal 32 karakter."
+  ],
+  [
+    "Legenda WAHA inválida.",
+    "Legenda WAHA inválida.",
+    "Invalid WAHA caption.",
+    "Leyenda WAHA no válida.",
+    "Недействительная подпись WAHA.",
+    "Keterangan WAHA tidak valid."
+  ],
+  [
+    "Confirmação HTTP não prova entrega no aparelho. Envios com resultado incerto não são repetidos automaticamente.",
+    "Confirmação HTTP não prova entrega no aparelho. Envios com resultado incerto não são repetidos automaticamente.",
+    "HTTP confirmation does not prove delivery to the device. Uncertain sends are not retried automatically.",
+    "La confirmación HTTP no demuestra la entrega al dispositivo. Los envíos inciertos no se repiten automáticamente.",
+    "Подтверждение HTTP не доказывает доставку на устройство. Неопределённые отправки не повторяются автоматически.",
+    "Konfirmasi HTTP tidak membuktikan pengiriman ke perangkat. Pengiriman yang tidak pasti tidak dicoba ulang secara otomatis."
+  ],
+  [
+    "WAHA Core upstream HTTP contract; no live-phone verification",
+    "Contrato HTTP do WAHA Core upstream; sem verificação com telefone real",
+    "WAHA Core upstream HTTP contract; no live-phone verification",
+    "Contrato HTTP de WAHA Core upstream; sin verificación con teléfono real",
+    "HTTP-контракт WAHA Core upstream; без проверки с реальным телефоном",
+    "Kontrak HTTP WAHA Core upstream; tanpa verifikasi dengan telepon nyata"
+  ]
+];
+for(const [code,pt,en,es,ru,id] of providerDiagnostics){
+  for(const [locale,value] of Object.entries({'pt-BR':pt,en,es,ru,id})){catalogs[locale][code]=value;catalogs[locale][pt]=value;}
+}
+
+const metaDiagnostics=[
+  [
+    "META_CONFIG_INVALID",
+    "Configuração Meta inválida ou incompleta.",
+    "Invalid or incomplete Meta configuration.",
+    "Configuración Meta no válida o incompleta.",
+    "Неверная или неполная конфигурация Meta.",
+    "Konfigurasi Meta tidak valid atau belum lengkap."
+  ],
+  [
+    "META_REQUEST_FAILED",
+    "A Meta recusou a solicitação. Verifique a configuração e tente novamente.",
+    "Meta rejected the request. Check the configuration and try again.",
+    "Meta rechazó la solicitud. Revisa la configuración y vuelve a intentar.",
+    "Meta отклонила запрос. Проверьте конфигурацию и повторите попытку.",
+    "Meta menolak permintaan. Periksa konfigurasi dan coba lagi."
+  ],
+  [
+    "META_UNAVAILABLE",
+    "A Meta está indisponível. Nenhuma nova tentativa foi feita automaticamente.",
+    "Meta is unavailable. No automatic retry was attempted.",
+    "Meta no está disponible. No se realizó ningún reintento automático.",
+    "Meta недоступна. Автоматических повторов не было.",
+    "Meta tidak tersedia. Tidak ada percobaan ulang otomatis."
+  ],
+  [
+    "META_SEND_UNCERTAIN",
+    "O resultado do envio à Meta é incerto. Verifique o histórico antes de reenviar.",
+    "The Meta send result is uncertain. Check the history before resending.",
+    "El resultado del envío a Meta es incierto. Revisa el historial antes de reenviar.",
+    "Результат отправки в Meta неизвестен. Проверьте историю перед повторной отправкой.",
+    "Hasil pengiriman ke Meta tidak pasti. Periksa riwayat sebelum mengirim ulang."
+  ],
+  [
+    "META_RESPONSE_INVALID",
+    "A Meta devolveu uma resposta inválida.",
+    "Meta returned an invalid response.",
+    "Meta devolvió una respuesta no válida.",
+    "Meta вернула недействительный ответ.",
+    "Meta mengembalikan respons tidak valid."
+  ],
+  [
+    "META_WEBHOOK_HTTPS_REQUIRED",
+    "Configure uma URL HTTPS pública para o webhook Meta.",
+    "Configure a public HTTPS URL for the Meta webhook.",
+    "Configura una URL HTTPS pública para el webhook Meta.",
+    "Укажите публичный HTTPS-адрес вебхука Meta.",
+    "Konfigurasikan URL HTTPS publik untuk webhook Meta."
+  ],
+  [
+    "META_SUBSCRIPTION_CONFIRMATION_REQUIRED",
+    "Confirme explicitamente a assinatura do webhook Meta.",
+    "Explicitly confirm the Meta webhook subscription.",
+    "Confirma explícitamente la suscripción del webhook Meta.",
+    "Явно подтвердите подписку на вебхук Meta.",
+    "Konfirmasikan langganan webhook Meta secara eksplisit."
+  ],
+  [
+    "META_IDENTITY_NOT_READY",
+    "Valide a identidade e as permissões Meta antes de assinar o webhook.",
+    "Validate Meta identity and permissions before subscribing the webhook.",
+    "Valida la identidad y los permisos Meta antes de suscribir el webhook.",
+    "Проверьте идентификацию и разрешения Meta перед подпиской на вебхук.",
+    "Validasi identitas dan izin Meta sebelum mendaftarkan langganan webhook."
+  ],
+  [
+    "META_CUSTOMER_WINDOW_CLOSED",
+    "A janela de atendimento de 24 horas terminou. Use um modelo aprovado pela Meta.",
+    "The 24-hour customer service window closed. Use a Meta-approved template.",
+    "Terminó la ventana de atención de 24 horas. Usa una plantilla aprobada por Meta.",
+    "24-часовое окно обслуживания закрыто. Используйте одобренный Meta шаблон.",
+    "Jendela layanan pelanggan 24 jam berakhir. Gunakan templat yang disetujui Meta."
+  ],
+  [
+    "META_RECIPIENT_INVALID",
+    "Destinatário Meta inválido.",
+    "Invalid Meta recipient.",
+    "Destinatario Meta no válido.",
+    "Недействительный получатель Meta.",
+    "Penerima Meta tidak valid."
+  ],
+  [
+    "META_TEXT_INVALID",
+    "A mensagem Meta deve ter de 1 a 4.096 caracteres.",
+    "The Meta message must contain 1–4,096 characters.",
+    "El mensaje Meta debe tener de 1 a 4.096 caracteres.",
+    "Сообщение Meta должно содержать от 1 до 4096 символов.",
+    "Pesan Meta harus berisi 1–4.096 karakter."
+  ],
+  [
+    "META_MEDIA_INVALID",
+    "Mídia Meta inválida ou indisponível.",
+    "Invalid or unavailable Meta media.",
+    "Archivo Meta no válido o no disponible.",
+    "Медиафайл Meta недействителен или недоступен.",
+    "Media Meta tidak valid atau tidak tersedia."
+  ],
+  [
+    "META_MEDIA_TOO_LARGE",
+    "A mídia Meta excede o limite de 5 MB do Zigue.",
+    "Meta media exceeds Zigue’s 5 MB limit.",
+    "El archivo Meta supera el límite de 5 MB de Zigue.",
+    "Медиафайл Meta превышает ограничение Zigue в 5 МБ.",
+    "Media Meta melebihi batas Zigue sebesar 5 MB."
+  ],
+  [
+    "META_MEDIA_URL_BLOCKED",
+    "A URL de mídia Meta não está na lista de origens permitidas.",
+    "The Meta media URL is not on the allowed-origin list.",
+    "La URL del archivo Meta no está en la lista de orígenes permitidos.",
+    "Адрес медиафайла Meta отсутствует в списке разрешённых источников.",
+    "URL media Meta tidak ada dalam daftar asal yang diizinkan."
+  ],
+  [
+    "META_MEDIA_HASH_MISMATCH",
+    "A mídia recebida não corresponde ao hash informado pela Meta.",
+    "The received media does not match the hash provided by Meta.",
+    "El archivo recibido no coincide con el hash indicado por Meta.",
+    "Полученный медиафайл не соответствует хешу, указанному Meta.",
+    "Media yang diterima tidak cocok dengan hash yang diberikan Meta."
+  ],
+  [
+    "META_TEMPLATE_INVALID",
+    "Selecione um modelo Meta aprovado no idioma e na conta configurados.",
+    "Select a Meta template approved for the configured language and account.",
+    "Selecciona una plantilla Meta aprobada para el idioma y la cuenta configurados.",
+    "Выберите шаблон Meta, одобренный для настроенного языка и аккаунта.",
+    "Pilih templat Meta yang disetujui untuk bahasa dan akun yang dikonfigurasi."
+  ],
+  [
+    "META_TEMPLATE_OPT_IN_REQUIRED",
+    "Confirme a autorização do contato antes de enviar um modelo Meta.",
+    "Confirm the contact’s opt-in before sending a Meta template.",
+    "Confirma la autorización del contacto antes de enviar una plantilla Meta.",
+    "Подтвердите согласие контакта перед отправкой шаблона Meta.",
+    "Konfirmasikan persetujuan kontak sebelum mengirim templat Meta."
+  ],
+  [
+    "META_CAPTION_INVALID",
+    "A legenda Meta deve ter até 1.024 caracteres.",
+    "The Meta caption must contain at most 1,024 characters.",
+    "La leyenda Meta debe tener como máximo 1.024 caracteres.",
+    "Подпись Meta должна содержать не более 1024 символов.",
+    "Keterangan Meta harus berisi maksimal 1.024 karakter."
+  ],
+  [
+    "META_PHONE_NOT_CONNECTED",
+    "O número configurado não está pronto na Meta.",
+    "The configured phone number is not ready in Meta.",
+    "El número configurado no está listo en Meta.",
+    "Настроенный номер телефона не готов в Meta.",
+    "Nomor telepon yang dikonfigurasi belum siap di Meta."
+  ],
+  [
+    "META_PHONE_WABA_MISMATCH",
+    "O número não pertence à conta WhatsApp Business configurada.",
+    "The phone number does not belong to the configured WhatsApp Business account.",
+    "El número no pertenece a la cuenta WhatsApp Business configurada.",
+    "Номер телефона не принадлежит настроенному аккаунту WhatsApp Business.",
+    "Nomor telepon tidak termasuk dalam akun WhatsApp Business yang dikonfigurasi."
+  ],
+  [
+    "META_SCOPES_MISSING",
+    "O token Meta não tem todas as permissões necessárias.",
+    "The Meta token is missing required permissions.",
+    "Al token Meta le faltan permisos necesarios.",
+    "У токена Meta отсутствуют необходимые разрешения.",
+    "Token Meta tidak memiliki semua izin yang diperlukan."
+  ],
+  [
+    "META_TOKEN_IDENTITY_INVALID",
+    "O token Meta não corresponde à identidade do aplicativo configurado.",
+    "The Meta token does not match the configured app identity.",
+    "El token Meta no corresponde a la identidad de la aplicación configurada.",
+    "Токен Meta не соответствует идентификатору настроенного приложения.",
+    "Token Meta tidak cocok dengan identitas aplikasi yang dikonfigurasi."
+  ],
+  [
+    "META_WABA_NOT_SUBSCRIBED",
+    "O aplicativo ainda não está inscrito nos eventos desta conta WhatsApp Business.",
+    "The app is not subscribed to this WhatsApp Business account’s events yet.",
+    "La aplicación aún no está suscrita a los eventos de esta cuenta WhatsApp Business.",
+    "Приложение ещё не подписано на события этого аккаунта WhatsApp Business.",
+    "Aplikasi belum berlangganan peristiwa akun WhatsApp Business ini."
+  ],
+  [
+    "META_WEBHOOK_NOT_CONFIGURED",
+    "Configure o webhook e os eventos de mensagens no aplicativo Meta.",
+    "Configure the webhook and message events in the Meta app.",
+    "Configura el webhook y los eventos de mensajes en la aplicación Meta.",
+    "Настройте вебхук и события сообщений в приложении Meta.",
+    "Konfigurasikan webhook dan peristiwa pesan di aplikasi Meta."
+  ]
+];
+for(const [code,pt,en,es,ru,id] of metaDiagnostics){
+  for(const [locale,value] of Object.entries({'pt-BR':pt,en,es,ru,id})){catalogs[locale][code]=value;catalogs[locale][pt]=value;}
+}
+
+const transportDiagnostics=[
+  [
+    "media_download_unavailable",
+    "O download do anexo está indisponível. A legenda foi preservada.",
+    "The attachment download is unavailable. Its caption was preserved.",
+    "La descarga del archivo adjunto no está disponible. Se conservó la leyenda.",
+    "Вложение недоступно для скачивания. Подпись сохранена.",
+    "Unduhan lampiran tidak tersedia. Keterangannya tetap disimpan."
+  ],
+  [
+    "meta_handshake_rejected",
+    "A verificação do webhook Meta foi recusada. Confira o token de verificação.",
+    "Meta webhook verification was rejected. Check the verify token.",
+    "Se rechazó la verificación del webhook Meta. Revisa el token de verificación.",
+    "Проверка вебхука Meta отклонена. Проверьте токен проверки.",
+    "Verifikasi webhook Meta ditolak. Periksa token verifikasi."
+  ],
+  [
+    "media_retry_unavailable",
+    "Este anexo não permite nova tentativa de download no estado atual.",
+    "This attachment cannot be downloaded again in its current state.",
+    "Este archivo adjunto no permite reintentar la descarga en su estado actual.",
+    "Это вложение нельзя скачать повторно в его текущем состоянии.",
+    "Lampiran ini tidak dapat diunduh ulang dalam statusnya saat ini."
+  ]
+];
+for(const [code,pt,en,es,ru,id] of transportDiagnostics){
+  for(const [locale,value] of Object.entries({'pt-BR':pt,en,es,ru,id})){catalogs[locale][code]=value;catalogs[locale][pt]=value;}
+}
+
+const flowTransferDiagnostics=[
+  [
+    "flow_transfer_invalid",
+    "Arquivo de fluxo inválido. Use um JSON Zigue válido.",
+    "Invalid flow file. Use a valid Zigue JSON file.",
+    "Archivo de flujo no válido. Usa un JSON Zigue válido.",
+    "Недействительный файл потока. Используйте корректный JSON-файл Zigue.",
+    "Berkas alur tidak valid. Gunakan berkas JSON Zigue yang valid."
+  ],
+  [
+    "flow_transfer_version",
+    "A versão deste arquivo de fluxo não é suportada.",
+    "This flow file version is not supported.",
+    "La versión de este archivo de flujo no es compatible.",
+    "Эта версия файла потока не поддерживается.",
+    "Versi berkas alur ini tidak didukung."
+  ],
+  [
+    "flow_transfer_limit",
+    "O arquivo excede os limites de segurança de importação.",
+    "The file exceeds import safety limits.",
+    "El archivo supera los límites de seguridad de importación.",
+    "Файл превышает безопасные ограничения импорта.",
+    "Berkas melebihi batas keamanan impor."
+  ],
+  [
+    "flow_transfer_fields",
+    "O arquivo contém campos não permitidos ou configuração privada.",
+    "The file contains disallowed fields or private configuration.",
+    "El archivo contiene campos no permitidos o configuración privada.",
+    "Файл содержит запрещённые поля или закрытую конфигурацию.",
+    "Berkas berisi kolom yang tidak diizinkan atau konfigurasi privat."
+  ],
+  [
+    "flow_transfer_reference",
+    "O fluxo contém identificadores ou conexões inválidos.",
+    "The flow contains invalid identifiers or connections.",
+    "El flujo contiene identificadores o conexiones no válidos.",
+    "Поток содержит недействительные идентификаторы или соединения.",
+    "Alur berisi pengenal atau koneksi yang tidak valid."
+  ],
+  [
+    "flow_transfer_type",
+    "O arquivo contém um tipo de etapa ou valor não suportado.",
+    "The file contains an unsupported step type or value.",
+    "El archivo contiene un tipo de etapa o valor no compatible.",
+    "Файл содержит неподдерживаемый тип этапа или значение.",
+    "Berkas berisi jenis tahap atau nilai yang tidak didukung."
+  ],
+  [
+    "flow_transfer_confirm",
+    "Revise a prévia e confirme explicitamente a transferência.",
+    "Review the preview and explicitly confirm the transfer.",
+    "Revisa la vista previa y confirma explícitamente la transferencia.",
+    "Проверьте предпросмотр и явно подтвердите перенос.",
+    "Tinjau pratinjau dan konfirmasikan transfer secara eksplisit."
+  ],
+  [
+    "flow_transfer_unpublished",
+    "Este fluxo ainda não tem uma versão publicada.",
+    "This flow does not have a published version yet.",
+    "Este flujo aún no tiene una versión publicada.",
+    "У этого потока ещё нет опубликованной версии.",
+    "Alur ini belum memiliki versi yang diterbitkan."
+  ]
+];
+for(const [code,pt,en,es,ru,id] of flowTransferDiagnostics){
+  for(const [locale,value] of Object.entries({'pt-BR':pt,en,es,ru,id})){catalogs[locale][code]=value;catalogs[locale][pt]=value;}
+}
+
+for(const [locale,value] of Object.entries({"pt-BR": "O conteúdo mudou desde a prévia. Revise a nova prévia antes de confirmar.", "en": "The content changed since the preview. Review the new preview before confirming.", "es": "El contenido cambió desde la vista previa. Revisa la nueva vista previa antes de confirmar.", "ru": "Содержимое изменилось после предпросмотра. Проверьте новый предпросмотр перед подтверждением.", "id": "Isi berubah sejak pratinjau. Tinjau pratinjau baru sebelum mengonfirmasi."})){catalogs[locale]["flow_transfer_changed"]=value;catalogs[locale]["O conteúdo mudou desde a prévia. Revise a nova prévia antes de confirmar."]=value;}
+
+for(const [locale,value]of Object.entries({"pt-BR": "O provedor da conversa mudou.", "en": "The conversation provider changed.", "es": "El proveedor de la conversación cambió.", "ru": "Провайдер разговора изменился.", "id": "Penyedia percakapan berubah."}))catalogs[locale]["O provedor da conversa mudou."]=value;
+for(const [locale,value]of Object.entries({"pt-BR": "O estado da integração recebido é inválido.", "en": "The received integration status is invalid.", "es": "El estado de integración recibido no es válido.", "ru": "Получено недействительное состояние интеграции.", "id": "Status integrasi yang diterima tidak valid."})){catalogs[locale]["integration_status_invalid"]=value;catalogs[locale]["O estado da integração recebido é inválido."]=value;}
+
 const supported=new Set(Object.keys(catalogs));
 const own=(o,key)=>Object.prototype.hasOwnProperty.call(o,key);
 const escaped=value=>value.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&');
@@ -1289,7 +2007,7 @@ export function localizeError(message,locale='pt-BR'){
    if(/^(Informe \{value1\}|Data ou hora inválida em|Fuso numérico inválido em)/.test(source)&&dateLabels[lang]?.[values[0]])values[0]=dateLabels[lang][values[0]];
    return interpolate(dictionary[source],values);
  }
- return lang==='pt-BR'?text:dictionary['Falha interna. Tente novamente.'];
+ return dictionary['Falha interna. Tente novamente.'];
 }
 export function recognizesError(message){return own(catalogs['pt-BR'],message)||errorPatterns.some(({regex})=>regex.test(message));}
 

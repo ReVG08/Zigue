@@ -45,6 +45,7 @@ jobs:
     env:
       TZ: UTC
       COMPOSE_PROJECT_NAME: zigue-ci
+      COMPOSE_FILE: compose.yaml:compose.mock.yaml
       PORT: '3222'
       PUBLIC_ORIGIN: http://127.0.0.1:3222
       PROVIDER: mock
@@ -83,3 +84,42 @@ jobs:
         run: |
           docker compose down --volumes --remove-orphans
           rm -f .artifacts/compose-smoke.json .env
+
+  official-core-and-host-control:
+    name: Official WAHA Core / private API / host-control fixture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TZ: UTC
+      COMPOSE_PROJECT_NAME: zigue-core-ci
+      PORT: '3223'
+      PUBLIC_ORIGIN: http://127.0.0.1:3223
+    steps:
+      - name: Check out the exact commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Set up the host smoke client
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.21.0
+      - name: Generate isolated keys and verify pinned configuration
+        run: |
+          node scripts/setup-env.mjs
+          docker compose config --quiet
+      - name: Start official Core without a paired account or public gateway port
+        run: docker compose up --build --wait --wait-timeout 180 app waha
+      - name: Verify Core API and an empty unpaired QR session without displaying it
+        run: docker compose exec -T -e ZIGUE_CORE_SMOKE=isolated-empty-session app node --input-type=module < scripts/smoke-waha-core.mjs
+      - name: Build the lightweight synthetic host-control fixture
+        run: docker build --tag zigue-host-fixture:ci .
+      - name: Verify narrow authenticated removal and recreation on real Docker
+        run: node scripts/smoke-host-control.mjs
+      - name: Diagnostic status without gateway QR or secrets
+        if: failure()
+        run: docker compose ps
+      - name: Remove only this runner's empty isolated Core project
+        if: always()
+        run: |
+          docker compose down --volumes --remove-orphans
+          rm -f .env

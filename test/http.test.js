@@ -24,6 +24,7 @@ test('HTTP autenticação, CSRF, arquivos privados e limites de upload',async()=
     const cookie=await login(app);assert.match(cookie,/^zigue=/);
     const session=await request(app,'/api/session',{cookie});assert.equal(session.value.authenticated,true);assert.equal(session.value.setupRequired,false);assert.equal(session.value.outboundEnabled,false);
     assert.equal((await request(app,'/api/setup',{method:'POST',body:{password}})).response.status,409);
+    const invalidUtf8=await fetch(app.base+'/api/flows/import/preview',{method:'POST',headers:{Cookie:cookie,'Content-Type':'application/json','X-Zigue':'1'},body:Buffer.concat([Buffer.from('{\"document\":\"'),Buffer.from([255]),Buffer.from('\"}')])});assert.equal(invalidUtf8.status,400);
     assert.equal((await request(app,'/api/settings',{method:'PATCH',cookie,body:{ordersEnabled:false},headers:{Origin:'https://externo.invalid'}})).response.status,403);
     assert.equal((await request(app,'/api/settings',{method:'PATCH',cookie,body:{ordersEnabled:false},headers:{'X-Zigue':''}})).response.status,403);
     const png=makePNG();const upload=await request(app,'/api/uploads',{method:'POST',cookie,body:{name:'imagem fictícia.png',mime:'image/png',data:png.toString('base64')}});
@@ -57,20 +58,20 @@ test('WAHA HMAC bruto, SSRF e envio real bloqueado',async()=>{
 });
 
 test('webhook: foto com legenda, concorrência e reentrega após restart criam um único anexo',async()=>{
-  const dataDir=mkdtempSync(join(root,'webhook-'));const secret='segredo-ficticio-local-'.repeat(3);let downloads=0;const png=makePNG();const gateway=createServer((req,res)=>{if(req.headers['x-api-key']!=='chave-ficticia'){res.writeHead(401);return res.end();}downloads++;res.writeHead(200,{'Content-Type':'image/png','Content-Length':png.length});res.end(png);});gateway.listen(0,'127.0.0.1');await once(gateway,'listening');const wahaUrl='http://127.0.0.1:'+gateway.address().port;const opts={dataDir,provider:'waha',wahaUrl,wahaApiKey:'chave-ficticia',webhookSecret:secret};let app=await boot(opts);let seq=0;
+  const dataDir=mkdtempSync(join(root,'webhook-'));const secret='segredo-ficticio-local-'.repeat(3);let downloads=0;const png=makePNG();const gateway=createServer((req,res)=>{if(req.headers['x-api-key']!=='chave-ficticia'){res.writeHead(401);return res.end();}if(req.url==='/api/sendText'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({id:'synthetic-outbound'}));}if(!req.url.startsWith('/api/files/')){res.writeHead(404);return res.end();}downloads++;res.writeHead(200,{'Content-Type':'image/png','Content-Length':png.length});res.end(png);});gateway.listen(0,'127.0.0.1');await once(gateway,'listening');const wahaUrl='http://127.0.0.1:'+gateway.address().port;const opts={dataDir,provider:'waha',wahaUrl,wahaApiKey:'chave-ficticia',webhookSecret:secret};let app=await boot(opts);let seq=0;
   const envelope=(body,extra={})=>({event:'message',session:'default',payload:{id:'msg-'+(++seq),from:'5500000000001@c.us',fromMe:false,body,timestamp:1,...extra}});
   const webhook=async event=>{const raw=JSON.stringify(event);const response=await fetch(app.base+'/api/webhooks/waha',{method:'POST',body:raw,headers:{'Content-Type':'application/json','X-Webhook-Hmac-Algorithm':'sha512','X-Webhook-Hmac':createHmac('sha512',secret).update(raw).digest('hex')}});return {status:response.status,body:await response.json()};};
   try{
     const cookie=await login(app);await webhook(envelope('oi'));await webhook(envelope('2'));await webhook(envelope('1'));
     const missing=await webhook(envelope('Legenda sem arquivo',{hasMedia:true,media:null}));assert.equal(missing.status,200);
-    let state=(await request(app,'/api/state',{cookie})).value;assert.equal(state.orders.length,1);assert.notEqual(state.orders[0].status,'ready');assert(state.conversations[0].messages.some(m=>m.text.includes('Legenda sem arquivo')));assert(state.conversations[0].messages.some(m=>m.text.includes('Mídia indisponível')));
+    let state=(await request(app,'/api/state',{cookie})).value;assert.equal(state.orders.length,1);assert.notEqual(state.orders[0].status,'ready');assert(state.conversations[0].messages.some(m=>m.text.includes('Legenda sem arquivo')));assert(state.conversations[0].messages.some(m=>m.text==='Legenda sem arquivo'&&m.mediaUnavailable===true));
     const photo=envelope('Legenda da foto fictícia',{hasMedia:true,media:{url:wahaUrl+'/api/files/photo.png',mimetype:'image/png',filename:'pet-ficticio.png'}});
     const concurrent=await Promise.all([webhook(photo),webhook(photo)]);assert(concurrent.every(x=>x.status===200));assert.equal(concurrent.filter(x=>x.body.duplicate).length,1);
     state=(await request(app,'/api/state',{cookie})).value;assert.equal(state.orders.length,1);assert.equal(state.conversations[0].messages.filter(m=>m.media).length,1);assert(state.conversations[0].messages.some(m=>m.media&&m.text.includes('Legenda da foto fictícia')));
     await app.close();app=await boot(opts);const repeat=await webhook(photo);assert.equal(repeat.body.duplicate,true);assert.equal(downloads,1);assert.equal(readdirSync(join(dataDir,'media')).length,1);
     const persisted=(await request(app,'/api/state',{cookie})).value;assert.equal(persisted.orders.length,1);assert.equal(persisted.conversations[0].messages.filter(m=>m.media).length,1);
     assert.equal((await request(app,'/api/webhooks/waha',{method:'POST',body:{}})).response.status,401);
-    assert.equal((await request(app,'/api/orders/'+persisted.orders[0].id+'/finalize',{method:'POST',cookie,body:{text:'Somente fictício',idempotencyKey:'bloqueado'}})).response.status,409);
+    assert.equal((await request(app,'/api/orders/'+persisted.orders[0].id+'/finalize',{method:'POST',cookie,body:{text:'Somente fictício',idempotencyKey:'bloqueado'}})).response.status,400);
   }finally{await app.close();await new Promise(ok=>gateway.close(ok));rmSync(dataDir,{recursive:true,force:true});}
 });
 

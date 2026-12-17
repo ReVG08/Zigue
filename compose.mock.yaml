@@ -1,0 +1,8 @@
+# Explicit no-phone test/development composition; never starts or pulls WAHA.
+services:
+  app:
+    environment:
+      PROVIDER: mock
+      WAHA_MANAGED: "false"
+  waha:
+    profiles: [disabled-waha]
