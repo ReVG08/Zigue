@@ -10,9 +10,10 @@ const root=resolve('.artifacts/brand-tests');mkdirSync(root,{recursive:true});
 const dimensions=file=>{const bytes=readFileSync(join(assets,file));assert.equal(bytes.subarray(1,4).toString(),'PNG');return [bytes.readUInt32BE(16),bytes.readUInt32BE(20)];};
 test('kit contém vetores locais sem código ativo, transparências e ícones no tamanho declarado',()=>{
   for(const file of readdirSync(assets).filter(file=>file.endsWith('.svg'))){const text=readFileSync(join(assets,file),'utf8');assert(!/<(?:script|foreignObject|image|text)\b/i.test(text));assert(!/\b(?:href|onload|onclick)=/i.test(text));assert(text.includes('viewBox='));}
-  for(const variant of ['light','dark','mono','mono-reverse']){assert.deepEqual(dimensions('symbol-'+variant+'.png'),[512,512]);assert.deepEqual(dimensions('lockup-'+variant+'.png'),[960,320]);}
+  for(const variant of ['light','dark','mono','mono-reverse']){assert.deepEqual(dimensions('symbol-'+variant+'.png'),[512,512]);assert.deepEqual(dimensions('lockup-'+variant+'.png'),[1040,400]);}
   for(const size of [16,32])assert.deepEqual(dimensions('favicon-'+size+'.png'),[size,size]);
   for(const size of [192,512])assert.deepEqual(dimensions('app-icon-'+size+'.png'),[size,size]);
+  for(const variant of ['light','dark','mono','mono-reverse']){const svg=readFileSync(join(assets,'lockup-'+variant+'.svg'),'utf8');assert.match(svg,/<title id="title">Zigue<\/title>/);assert.deepEqual([...svg.matchAll(/data-letter="([a-z])"/g)].map(m=>m[1]),['z','i','g','u','e']);assert.match(svg,/viewBox="-2 -2 208 80"/);assert(!svg.includes('M0 0H40V9L12 43'));}
   const ico=readFileSync(join(assets,'favicon.ico'));assert.equal(ico.readUInt16LE(2),1);assert.equal(ico.readUInt16LE(4),2);
   assert.equal(readFileSync('public/logo.svg','utf8'),readFileSync(join(assets,'symbol-light.svg'),'utf8'));
 });
