@@ -58,7 +58,8 @@ try {
   await new Promise(ok => server.close(ok)); server = null;
   await start(); // Receipts and same operationId survive a control-service restart.
   client = createHostBridgeClient({ socketPath, keyFile, timeoutMs: 60000 });
-  assert.equal((await client.removeWaha(remove)).status, 'removed');
+  const retriedRemoval = await client.removeWaha(remove);
+  assert.equal(retriedRemoval.status, 'removed', 'Retry after control-service restart: ' + JSON.stringify({ status: retriedRemoval.status, managed: retriedRemoval.managed, code: retriedRemoval.code }));
   const ensure = { operationId: 'synthetic-return-waha-1', provider: 'waha' };
   assert.equal((await client.ensureWaha(ensure)).status, 'present');
   const recreated = await docker([...compose, 'ps', '--quiet', 'waha']);

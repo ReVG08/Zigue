@@ -23,7 +23,8 @@ export function createHostBridgeClient({
       let settled = false;
       const done = value => { if (!settled) { settled = true; resolve(value); } };
       const req = request({
-        socketPath, method: 'POST', path: '/v1/waha',
+        // A daemon restart invalidates pooled Unix sockets; use one fresh connection per operation.
+        agent: false, socketPath, method: 'POST', path: '/v1/waha',
         headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body),
           'X-Zigue-Timestamp': timestamp, 'X-Zigue-Nonce': nonce, 'X-Zigue-Signature': signature }
       }, res => {

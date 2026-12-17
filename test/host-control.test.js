@@ -104,3 +104,26 @@ test('host control rejects stale signatures and nonce replay before executing an
     assert.equal(calls, 1);
   } finally { await new Promise(ok => server.close(ok)); rmSync(socketDir, { recursive: true, force: true }); }
 });
+
+test('Unix control connection is fresh after the service socket restarts', async () => {
+  const dir = mkdtempSync(join(root, 'restart-')), socketDir = mkdtempSync('/tmp/zigue-host-');
+  const socketPath = join(socketDir, 'restart.sock'), keyFile = join(dir, 'key'), key = randomBytes(32).toString('hex');
+  writeFileSync(keyFile, key, { mode: 0o600 });
+  const manager = { run: async input => ({ status: 'removed', managed: true, operationId: input.operationId }) };
+  let server;
+  const start = async () => { server = createControlServer({ manager, key }); server.listen(socketPath); await once(server, 'listening'); };
+  try {
+    await start();
+    const args = { operationId: 'restart-transport-test-1', provider: 'meta', validatedAt: new Date().toISOString() };
+    const client = createHostBridgeClient({ socketPath, keyFile });
+    assert.equal((await client.removeWaha(args)).status, 'removed');
+    await new Promise(ok => server.close(ok));
+    await start();
+    // Both the same client and a newly constructed client must avoid the old daemon's pooled socket.
+    assert.equal((await createHostBridgeClient({ socketPath, keyFile }).removeWaha(args)).status, 'removed');
+    assert.equal((await client.removeWaha(args)).status, 'removed');
+  } finally {
+    if (server) await new Promise(ok => server.close(ok));
+    rmSync(socketDir, { recursive: true, force: true }); rmSync(dir, { recursive: true, force: true });
+  }
+});
