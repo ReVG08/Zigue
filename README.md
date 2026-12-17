@@ -153,7 +153,7 @@ There is no AI model, inference service, prompt interpretation or AI API key in 
 
 WAHA is an unofficial WhatsApp HTTP API, not a Meta service. Its capabilities vary by release and engine; changes upstream can break behavior or restrict a number. Use only authorized accounts and data. Zigue does not provide protection bypasses or evasion mechanisms.
 
-The optional Compose profile is a lab definition: no real session is created, its gateway port is not published and the internal network has no outbound Internet route. It is not an operational connected WhatsApp deployment. The current app blocks real WAHA outbound finalization and pairing; mock tests are not proof of delivery through WhatsApp.
+The app joins the standard `frontend` bridge for its loopback-published HTTP port and the internal `backend` network for the optional provider. The WAHA gateway joins **only `backend`**: no gateway port is published, no real session is created and that network has no outbound Internet route. This is a lab definition, not an operational connected WhatsApp deployment. The current app blocks real WAHA outbound finalization and pairing; mock tests are not proof of delivery through WhatsApp.
 
 Review [WAHA capabilities and limits](docs/WAHA.md) before changing the provider. Choose an official image for the host architecture and verify its tag/digest. Do not assume a paid, engine-specific or version-specific feature is available in every Core installation.
 

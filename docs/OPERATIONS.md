@@ -23,6 +23,8 @@ Open the configured `PUBLIC_ORIGIN` and create the initial account. The default 
 
 Keep `PUBLIC_ORIGIN` equal to the origin used in the browser, including a non-default port. If an authorized deployment uses an HTTPS reverse proxy, configure that HTTPS origin. Keep the app and optional gateway behind the intended private boundary.
 
+Compose connects `app` to a standard `frontend` bridge so its HTTP port can be published on host loopback, and to the internal `backend` network. The optional WAHA service connects only to `backend`, with no published port or outbound Internet route. The host binding remains loopback; the frontend bridge does not make the app a public deployment.
+
 Every active account has full access to all modules, users and private files. There is no RBAC. A temporary password is changed at first login. Disabling an account revokes its sessions; the final active account is protected from deactivation. There is no public signup, SMTP dependency or email password recovery.
 
 Uploaded conversation media requires an authenticated session, including original downloads. The instance's current name, theme, palette and logo are public so the login page can display them. Use only public branding assets there.

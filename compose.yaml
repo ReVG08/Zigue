@@ -20,7 +20,10 @@ services:
       - "127.0.0.1:${PORT:-3210}:3210"
     volumes:
       - zigue_data:/app/data
+    # A standard bridge is required for Linux host loopback port publishing.
+    # The provider remains confined to the separate internal backend network.
     networks:
+      - frontend
       - backend
     read_only: true
     tmpfs:
@@ -83,5 +86,8 @@ volumes:
   waha_media:
 
 networks:
+  frontend:
+    driver: bridge
+    internal: false
   backend:
     internal: true
