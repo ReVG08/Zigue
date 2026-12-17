@@ -1,0 +1,3 @@
+import{readdirSync}from'node:fs';import{resolve,dirname,join}from'node:path';import{fileURLToPath}from'node:url';import{execFileSync}from'node:child_process';
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');const files=['server.js',...['src','public','scripts'].flatMap(dir=>readdirSync(join(root,dir)).filter(name=>/\.(?:js|mjs)$/.test(name)).sort().map(name=>dir+'/'+name))];
+for(const file of files){try{execFileSync(process.execPath,['--check',join(root,file)],{stdio:['ignore','pipe','pipe']})}catch(error){console.error(file+'\n'+String(error.stderr||error.message));process.exit(1)}}console.log('Syntax checked '+files.length+' JavaScript files.');

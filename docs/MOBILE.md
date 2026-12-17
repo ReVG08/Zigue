@@ -33,6 +33,6 @@ npm run check
 PLAYWRIGHT_BROWSERS_PATH=.cache/playwright npm run test:ui
 ```
 
-WebKit não está instalado no cache local. Não foi feita instalação grande nem alteração das preferências de automação do Safari. Estes são testes de viewport em Chromium, não testes em iPhone físico. O favicon foi conferido como recurso/DOM, sem inspeção da aba nativa. Instalação PWA, cache do sistema operacional, teclado físico de iPhone e VoiceOver não foram verificados. A linha do tempo ainda pode mostrar um horário ISO na descrição de evento; as datas de navegação e da ficha são formatadas.
+A cobertura de viewport usa Chromium e não equivale a testes em Safari ou iPhone físico. O favicon foi conferido como recurso/DOM, sem inspeção da aba nativa. Instalação PWA, cache do sistema operacional, teclado físico de iPhone e VoiceOver não foram verificados.
 
-A revisão usa branch/worktree e dados fictícios próprios. O preview estável e seu diretório de dados não são alterados. Não houve push, deploy, pareamento ou envio real.
+Os testes e capturas usam instâncias isoladas e dados fictícios. Nenhum teste pareia uma conta ou envia uma mensagem real. Publicar o código é separado de fazer deploy.

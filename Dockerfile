@@ -1,7 +1,7 @@
-# Tag/digest públicos verificados em 2026-12-16, amd64 e arm64.
+# Public OCI index verified for Linux amd64 and arm64.
 FROM node:24.21.0-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20
 WORKDIR /app
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=3210 DATA_DIR=/app/data PROVIDER=mock
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=3210 DATA_DIR=/app/data PROVIDER=mock TZ=UTC
 RUN mkdir -p /app/data && chown node:node /app /app/data
 COPY --chown=node:node package.json server.js ./
 COPY --chown=node:node src ./src

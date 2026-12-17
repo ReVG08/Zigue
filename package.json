@@ -12,8 +12,9 @@
     "start": "node --env-file-if-exists=.env server.js",
     "dev": "node --env-file-if-exists=.env --watch server.js",
     "test": "node --test test/*.test.js",
-    "check": "node --check server.js && node --check src/engine.js && node --check src/providers.js && node --check public/app.js",
-    "test:ui": "PLAYWRIGHT_BROWSERS_PATH=.cache/playwright playwright test"
+    "check": "node scripts/check-syntax.mjs",
+    "test:ui": "PLAYWRIGHT_BROWSERS_PATH=.cache/playwright playwright test",
+    "check:i18n": "node --test test/i18n-catalog.test.js"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0"

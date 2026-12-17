@@ -8,11 +8,11 @@ O tema inicial é **Glass**, por escolha atual de produto. Neobrutalismo e Clás
 
 | Papel | Glass, padrão | Neobrutalismo | Clássico |
 | --- | --- | --- | --- |
-| Fundo | `#F3F7F7` | `#F8FAFC` | `#F4F6F8` |
-| Texto/contorno | `#182D32` | `#161616` | `#24323D` |
-| Acento principal | `#08766B` | `#224DFF` | `#2558A2` |
-| Acento secundário | `#E0F1D9` | `#FFD84D` | `#F4E5B3` |
-| Destaque | `#F4DDD5` | `#FF8066` | `#EFD6CF` |
+| Fundo | `#F3F7F5` | `#F8FAFC` | `#F4F6F8` |
+| Texto/contorno | `#162C30` | `#161616` | `#24323D` |
+| Acento principal | `#126D64` | `#224DFF` | `#2558A2` |
+| Acento secundário | `#D9F3E8` | `#FFD84D` | `#F4E5B3` |
+| Destaque | `#F1DED8` | `#FF8066` | `#EFD6CF` |
 
 **Glass:** espaço claro, transparência discreta na navegação, painéis arredondados, bordas finas e sombras difusas. Tipografia do sistema, com títulos moderados; mensagens, nós e controles têm contornos suaves.
 
@@ -20,18 +20,21 @@ O tema inicial é **Glass**, por escolha atual de produto. Neobrutalismo e Clás
 
 **Clássico:** painéis opacos, contornos discretos, cantos menores e pouca elevação. Tipografia do sistema e hierarquia contida favorecem leitura contínua e densidade de trabalho.
 
-As fontes são uma lista local: sistema, Avenir, Segoe UI, Arial e Georgia, com fallbacks. Não há download de fonte nem CSS arbitrário do usuário. Conteúdo em português e sentence case; alinhamento à esquerda e medidas de texto legíveis.
+As fontes são uma lista local: sistema, Avenir, Segoe UI, Arial e Georgia, com fallbacks. Não há download de fonte nem CSS arbitrário do usuário. A interface tem catálogos de idioma, com pt-BR como padrão, e preserva conteúdo digitado e mensagens dos fluxos. Alinhamento à esquerda, medidas de texto legíveis e expansão de texto são considerados nos cinco idiomas.
 
 ## Estrutura compartilhada
 
-A navegação lateral do desktop cede espaço ao conteúdo no mobile. As telas combinam trabalho e contexto: histórico na conversa, campos do nó no editor e ficha de respostas no pedido. O SVG original faz referência aos caminhos, sem copiar marcas de mensageria.
+A navegação lateral fica no desktop; o mobile abre em Conversas com navegação inferior de tarefas. As telas combinam trabalho e contexto: histórico na conversa, campos do nó no editor e ficha de respostas no pedido. O SVG original faz referência aos caminhos, sem copiar marcas de mensageria.
 
 ```text
 Desktop: [ Navegação ][ Trabalho principal          ]
                      [ Lista / grafo ][ Inspeção    ]
-Mobile:  [ Marca e navegação                        ]
-         [ Trabalho                                ]
-         [ Inspeção                                ]
+Mobile:  [ Marca / busca                           ]
+         [ Lista ou detalhe da tarefa              ]
+         [ Conversas | Pedidos | Agenda | Mais      ]
+Chat:    [ Voltar / nome / menu                     ]
+         [ Histórico                               ]
+         [ Compositor                              ]
 ```
 
 Foco de teclado, rótulos, erros compreensíveis, redução de movimento e adaptação mobile fazem parte da implementação. A paleta personalizável tem alertas de contraste; eles orientam o usuário e não substituem uma revisão do conteúdo final. A troca de tema não altera fluxos, histórico ou pedidos.

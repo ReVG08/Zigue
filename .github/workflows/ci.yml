@@ -1,0 +1,85 @@
+name: Zigue CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-and-ui:
+    name: Node and Chromium
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      TZ: UTC
+      PLAYWRIGHT_BROWSERS_PATH: .cache/playwright
+    steps:
+      - name: Check out the exact commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Set up Node 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.21.0
+          cache: npm
+      - name: Install development tools
+        run: npm ci --ignore-scripts
+      - name: Syntax and native tests
+        run: |
+          npm run check
+          node --check scripts/smoke-compose.mjs
+          npm test
+      - name: Install Chromium in the ephemeral runner
+        run: npx playwright install --with-deps chromium
+      - name: UI, localization and mobile regression tests
+        run: npm run test:ui
+
+  compose-smoke:
+    name: Linux x64 Compose / mock / restart
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      TZ: UTC
+      COMPOSE_PROJECT_NAME: zigue-ci
+      PORT: '3222'
+      PUBLIC_ORIGIN: http://127.0.0.1:3222
+      PROVIDER: mock
+      SMOKE_BASE_URL: http://127.0.0.1:3222
+      SMOKE_STATE_FILE: .artifacts/compose-smoke.json
+    steps:
+      - name: Check out the exact commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Set up the host smoke client
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.21.0
+      - name: Generate ephemeral local configuration
+        run: node scripts/setup-env.mjs
+      - name: Validate and start only the mock app
+        run: |
+          docker compose config --quiet
+          docker compose up --build --wait --wait-timeout 120 app
+      - name: Create a synthetic order and paused schedule
+        run: node scripts/smoke-compose.mjs --phase before
+      - name: Restart the app and require its healthcheck
+        run: |
+          docker compose restart app
+          docker compose up --wait --wait-timeout 90 app
+      - name: Verify persistence and operational safeguards
+        run: node scripts/smoke-compose.mjs --phase after
+      - name: Diagnostic status on failure
+        if: failure()
+        run: |
+          docker compose ps
+          docker compose logs --tail 80 app
+      - name: Remove only this runner's synthetic project
+        if: always()
+        run: |
+          docker compose down --volumes --remove-orphans
+          rm -f .artifacts/compose-smoke.json .env

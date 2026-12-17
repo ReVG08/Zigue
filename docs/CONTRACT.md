@@ -49,3 +49,9 @@ POST /api/uploads recebe `{name,mime,data:base64}` e retorna Media `{id,name,mim
 
 ## Identidade e auditoria interna
 `recordAudit({id?,actor:{id,username,name},action,targetId?,conversationId?,orderId?})` é chamada pela camada HTTP depois de uma ação autenticada bem-sucedida. O motor não recebe nem decide autenticação/RBAC. Salva auditEvents com identidade individual sanitizada (somente id/username/name, sem senha ou campos extras), ação, alvo e data; mesmo id não duplica. Se houver conversa/pedido, adiciona mensagem de sistema com identidade e linha do tempo do pedido. Para edição/publicação de fluxo, targetId identifica fluxo e atualiza updatedBy com ator e data. A camada HTTP fornece actor de sessão confiável, nunca de JSON enviado pelo navegador.
+
+## Localização da interface e tempo
+
+Locale é preferência individual de interface (pt-BR/en/es/ru/id), não uma transformação de dados de negócio. Mensagens dos fluxos, nomes, rótulos de publicação e conversas permanecem como foram gravados. A serialização de erros da API usa o locale da conta ou a preferência válida da requisição antes do login, sem reescrever o estado persistido.
+
+Instantes e vencimentos persistidos permanecem em UTC. A interface formata datas e interpreta campos de data/hora no `settings.businessTimezone` IANA, independente do locale e do fuso do navegador/servidor. Trocar idioma não chama reinício, retomada ou agendamento novo. O relógio injetado de `processScheduled` permite verificar vencimento e deduplicação sem esperar tempo real.

@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { randomBytes,randomUUID,scryptSync,timingSafeEqual } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { isSupportedLocale } from './i18n.js';
 
 const fail=message=>{throw new Error(message);};
 const accountId=value=>typeof value==='string'&&/^[\w-]{1,120}$/.test(value);
@@ -30,7 +31,7 @@ function verifyPassword(password,record){
   const expected=record&&/^[a-f0-9]{128}$/i.test(record.password)?Buffer.from(record.password,'hex'):Buffer.alloc(64);
   return !!record&&timingSafeEqual(candidate,expected);
 }
-function publicUser(row){return row?{id:row.id,username:row.username,name:row.name,active:row.active===1,mustChangePassword:row.must_change===1,createdAt:row.created_at,updatedAt:row.updated_at}:null;}
+function publicUser(row){return row?{id:row.id,username:row.username,name:row.name,locale:isSupportedLocale(row.locale)?row.locale:'pt-BR',active:row.active===1,mustChangePassword:row.must_change===1,createdAt:row.created_at,updatedAt:row.updated_at}:null;}
 
 /** Contas por instância. Todos os usuários ativos têm acesso completo; não há cadastro público. */
 export function createAccountsStore(dataDir){
@@ -41,13 +42,14 @@ export function createAccountsStore(dataDir){
     CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,expires INTEGER NOT NULL,user_id TEXT);`);
   const tx=fn=>{db.exec('BEGIN IMMEDIATE');try{const result=fn();db.exec('COMMIT');return result;}catch(error){db.exec('ROLLBACK');throw error;}};
   tx(()=>{
+    if(!db.prepare('PRAGMA table_info(users)').all().some(column=>column.name==='locale'))db.exec("ALTER TABLE users ADD COLUMN locale TEXT NOT NULL DEFAULT 'pt-BR' CHECK(locale IN('pt-BR','en','es','ru','id'))");
     if(!db.prepare('PRAGMA table_info(sessions)').all().some(column=>column.name==='user_id'))db.exec('ALTER TABLE sessions ADD COLUMN user_id TEXT');
     const oldTable=db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='admin'").get();
     if(!db.prepare('SELECT id FROM users LIMIT 1').get()&&oldTable){
       const old=db.prepare('SELECT salt,password FROM admin WHERE id=1').get();
       if(old){
         if(typeof old.salt!=='string'||!/^[a-f0-9]{128}$/i.test(old.password))fail('A conta existente não pôde ser migrada com segurança.');
-        const at=new Date().toISOString();db.prepare('INSERT INTO users VALUES(?,?,?,?,?,1,0,?,?)').run('legacy-admin','admin','Administrador',old.salt,old.password,at,at);
+        const at=new Date().toISOString();db.prepare('INSERT INTO users(id,username,name,salt,password,active,must_change,created_at,updated_at) VALUES(?,?,?,?,?,1,0,?,?)').run('legacy-admin','admin','Administrador',old.salt,old.password,at,at);
         db.prepare('UPDATE sessions SET user_id=? WHERE user_id IS NULL').run('legacy-admin');
       }
     }
@@ -57,10 +59,10 @@ export function createAccountsStore(dataDir){
   const requireRow=id=>getRow(id)||fail('Usuário não encontrado.');
   const hasUsers=()=>!!db.prepare('SELECT id FROM users LIMIT 1').get();
   const createRecord=(input,{temporary})=>{
-    const login=username(input?.username),name=displayName(input?.name===undefined?login:input.name);validatePassword(input?.password);
+    const login=username(input?.username),name=displayName(input?.name===undefined?login:input.name),locale=input?.locale??'pt-BR';validatePassword(input?.password);if(!isSupportedLocale(locale))fail('Idioma não disponível.');
     if(db.prepare('SELECT id FROM users WHERE username=? COLLATE NOCASE').get(login))fail('Este usuário de acesso já está em uso.');
     const id=randomUUID(),at=new Date().toISOString(),record=passwordRecord(input.password);
-    db.prepare('INSERT INTO users VALUES(?,?,?,?,?,1,?,?,?)').run(id,login,name,record.salt,record.password,temporary?1:0,at,at);
+    db.prepare('INSERT INTO users(id,username,name,salt,password,active,must_change,created_at,updated_at,locale) VALUES(?,?,?,?,?,1,?,?,?,?)').run(id,login,name,record.salt,record.password,temporary?1:0,at,at,locale);
     return publicUser(getRow(id));
   };
   return {
@@ -83,6 +85,7 @@ export function createAccountsStore(dataDir){
       db.prepare('DELETE FROM sessions WHERE user_id=?').run(targetId);
       return publicUser(getRow(targetId));
     });},
+    setLocale(id,locale){return tx(()=>{const row=requireRow(id);if(!row.active)fail('Sua conta não está ativa.');if(!isSupportedLocale(locale))fail('Idioma não disponível.');db.prepare('UPDATE users SET locale=?,updated_at=? WHERE id=?').run(locale,new Date().toISOString(),id);return publicUser(getRow(id));});},
     changePassword(id,input={}){return tx(()=>{
       const row=requireRow(id);if(!row.active)fail('Sua conta não está ativa.');
       if(!verifyPassword(input.currentPassword,row))fail('A senha atual está incorreta.');

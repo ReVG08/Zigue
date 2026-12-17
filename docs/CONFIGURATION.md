@@ -52,3 +52,11 @@ Logo usa PNG, JPEG ou WEBP de até 512 KiB, com verificação de conteúdo. SVG/
 | `POST /api/appearance/reset` | Autenticado; restaurar padrões do tema selecionado |
 
 Nenhuma dessas rotas públicas fornece credenciais, hashes de senha, conversas, anexos de contatos ou conteúdo dos bancos. O logo é intencionalmente público: não use uma imagem privada como marca. O backup privado de todo `DATA_DIR` inclui também aparência e arquivos de logo.
+
+## Idioma e fuso
+
+A interface oferece pt-BR (padrão), en, es, ru e id. A escolha antes de entrar pertence ao dispositivo. A conta autenticada mantém sua própria preferência, retornada no usuário público e aplicada ao entrar novamente. A migração de contas existentes preserva usuários e sessões, com pt-BR como padrão. Estes são idiomas da interface, não cobertura regional do serviço.
+
+`PATCH /api/account/locale` recebe `{locale}` e exige sessão, origem e cabeçalho de mutação válidos. A API recusa idiomas não suportados e não aceita sessão revogada. Trocar idioma não edita nomes, rótulos, conteúdo dos fluxos, mensagens ou histórico.
+
+O fuso do negócio é uma configuração separada: `settings.businessTimezone`, padrão `America/Sao_Paulo`. Datas operacionais são exibidas e entradas de calendário são interpretadas nesse fuso IANA. Instantes ficam em UTC. Idioma, fuso do navegador e `TZ` do servidor não alteram agendamentos existentes; horários locais inexistentes ou ambíguos por transição de horário de verão devem ser recusados de forma legível.

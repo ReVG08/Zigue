@@ -1,211 +1,231 @@
-# Zigue
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/brand/lockup-dark.svg">
+    <img src="public/brand/lockup-light.svg" alt="Zigue" width="240">
+  </picture>
+  <h1>Conversation flows. Predictable outcomes.</h1>
+  <p>Open source, self-hosted conversation automation with a visual editor, an inbox and optional business modules. No AI.</p>
+  <p><a href="docs/README.pt-BR.md">Guia em português</a> · <a href="#quick-start">Quick start</a> · <a href="docs/OPERATIONS.md">Operations</a> · <a href="https://github.com/ReVG08/Zigue/actions/workflows/ci.yml">CI</a> · <a href="LICENSE">MIT license</a></p>
+</div>
 
-Editor e motor de fluxos de conversa determinísticos, sem inteligência artificial. Open source, self-hosted e em português. O núcleo cuida das perguntas, ramificações, histórico e atendimento; módulos opcionais acrescentam rotinas de negócio.
+![Zigue inbox with synthetic conversations](docs/screenshots/inbox-en.png)
 
-**Pedidos** acrescenta um card “Criar pedido” com várias informações, cada uma com mensagem, tipo esperado e rótulo livre, reunindo textos e anexos em um pacote, com reserva FIFO e esclarecimentos. Pode ser desligado sem impedir fluxos de preços, suporte ou mensagens simples. **Agenda** é um módulo interno mínimo para entregas, retiradas e prazos; Catálogo, Chamados e Orçamentos são propostas indisponíveis.
+Zigue runs explicit, versioned conversation graphs: send a message, ask a question, match a response and follow a visible connection. An operator can take over at any point. The built-in simulator works without a phone, a WhatsApp account or an external service.
 
-Este é um projeto independente, com exemplos fictícios. Funciona sem telefone pelo provedor local. Respostas automáticas e manuais ficam no histórico; envio real por WAHA e pareamento permanecem bloqueados. Não há campanhas ou blasts.
+The current release uses a local mock transport. The optional WAHA adapter is isolated behind a provider interface; real WAHA outbound delivery and account pairing remain blocked. There are no campaigns or bulk-message features.
 
-## Executar localmente
+## What you can do
 
-Requer Node.js **24.21.0** (linha 24, com `node:sqlite`) e npm. A interface não precisa de build e o servidor não depende de pacotes npm de produção.
+| Area | Included |
+| --- | --- |
+| Flow editor and runtime | Draft/publish, visible edge conditions, numeric text menus, typed questions, global triggers, variables, persistent sessions and event deduplication. |
+| Inbox | One conversation per contact/provider, history, tags, manual takeover and explicit continue/restart when returning control. |
+| Orders — optional | A single **Create order** card collects a sequence of messages, photos and documents into one versioned record. FIFO numbers are reserved on entry; waiting customers do not block ready orders. |
+| Order operations | Private media and original downloads, structured labels, clarification cycles, assignments and a human-written finalization message. Collection complete and order finalized have separate flow outputs. |
+| Internal calendar — optional | Delivery, pickup and deadline events linked to orders, conflict checks for overlapping resource slots and cancellation without deletion. |
+| Scheduled messages | Persistent delays, controlled cancellation and pause during manual control. An idempotent dispatch does not run twice after a restart. |
+| Instance and team | Individual local accounts, session revocation, white-label branding and Glass, Neobrutalist and Classic themes. |
+| Mobile operation | Searchable conversation list, full-screen chat, order and calendar details, and basic flow authoring under **More → Flows**. The advanced map remains optional. |
+
+Catalog, support tickets and quotations are extension proposals, not implemented modules.
+
+### Interface languages
+
+The interface supports **Português (Brasil)** — the default — **English, Español, Русский and Bahasa Indonesia**. Choose a language on login/setup for that device or while signed in for your account.
+
+Language affects interface text, date/number formatting and plurals. It does **not** translate business names, custom field labels, flow messages, entered content or conversation history. These are interface languages, not promises of regional service availability.
+
+The business time zone is separate from language and browser/server time zones. See [time and scheduling](#time-and-scheduling).
+
+## Quick start
+
+Requirements: Docker Engine or Docker Desktop with Docker Compose v2, and Node.js 24 for the one-time local configuration script. The application image includes its own Node runtime.
 
 ```sh
-cd /Volumes/D/Development/Projects/Zigue
+git clone https://github.com/ReVG08/Zigue.git
+cd Zigue
+node scripts/setup-env.mjs
+docker compose config --quiet
+docker compose up --build -d --wait
+docker compose ps
+```
+
+Open **[http://localhost:3210](http://localhost:3210)**. Choose the interface language and create the first local account. There is no default password; use at least 12 characters.
+
+The setup script creates a private `.env` with new random secrets, without printing their values. It preserves an existing file. Commit only the placeholder [.env.example](.env.example).
+
+Only `app` starts by default. Its port is bound to loopback, and its data is kept in a named volume. The image runs as an unprivileged user with a read-only image filesystem, a writable data volume and a healthcheck.
+
+```sh
+docker compose logs --tail=50 app
+docker compose stop app
+docker compose start app
+```
+
+Stopping or recreating the container preserves data. **Do not use `docker compose down -v` to upgrade or stop an installation you want to keep.**
+
+For a first experiment, use only the simulator and synthetic files. The mock provider needs no WhatsApp number, WAHA session or network access.
+
+> **Verification boundary:** a successful Compose parse is not a container smoke test. The Ubuntu x64 CI workflow builds the app, checks health and verifies order persistence across a container restart with the mock provider. Check its actual result before a server trial; local native tests alone do not establish Docker or VPS readiness.
+
+### Run directly with Node
+
+No frontend build or production npm dependencies are required.
+
+```sh
 node scripts/setup-env.mjs
 npm start
 ```
 
-Abra [http://localhost:3210](http://localhost:3210). Na primeira abertura, crie a conta inicial: o usuário sugerido é `admin`, mas você pode escolher outro nome de acesso. Defina uma senha com pelo menos 12 caracteres; não existe senha padrão. Nos próximos acessos, informe usuário e senha. O hash fica no banco privado. O script gera `WEBHOOK_SECRET` e `WAHA_API_KEY` exclusivos em `.env`, com permissão restrita e sem mostrar valores, preservando um `.env` já existente.
+The server listens on `127.0.0.1:3210` by default. Node.js 24 is required for `node:sqlite`. Development/browser-test dependencies are separate.
 
-Em outra máquina, use `cd` para a pasta em que clonou o repositório. O processo persiste conversas, versões, pedidos, deduplicação e autenticação em `DATA_DIR` (padrão `./data`). Para parar, use `Ctrl+C`; reiniciar conserva os dados. Use apenas arquivos fictícios/autorizados nos testes e nunca coloque documentos pessoais em `public/`.
+## A first flow
 
-As variáveis estão em [.env.example](.env.example). Se alterar `PORT`, ajuste também `PUBLIC_ORIGIN` para a URL usada no navegador. O padrão nativo escuta somente em `127.0.0.1`.
+1. Open **Flows**, choose an example or create a flow.
+2. Add **Send message**, **Ask**, **Create order**, human handoff or other supported cards.
+3. Connect outputs to destinations. An **Ask** card waits for a new input; click an edge to set its condition, such as exact response `1` or `2`.
+4. Save a draft, publish it and test with a synthetic contact in **Simulator**.
 
-## Docker Compose
+A message card sends and follows its automatic connection; an ask card waits. Without a matching edge or configured fallback, invalid input does not advance. Global triggers run before local options only while automation is active. There are no mandatory shortcuts.
 
-Requer Docker Engine/Desktop em execução e Docker Compose. A imagem do aplicativo fixa Node por versão e digest, usa usuário sem privilégios, filesystem de imagem somente leitura, healthcheck configurado e volume persistente.
+Published versions are fixed for conversations that have already started. Editing a draft does not rewrite an active session, an existing order or its field labels. Flow content and response matching are authored by the business and are independent of the interface language.
+
+![Visual flow editor with synthetic content](docs/screenshots/editor-en.png)
+
+<p align="center">
+  <img src="docs/screenshots/mobile-en.png" alt="Mobile conversation list with synthetic contacts" width="260">
+  <img src="docs/screenshots/mobile-chat-en.png" alt="Full-screen mobile conversation with synthetic content" width="260">
+</p>
+
+### Orders are an optional module
+
+The flow editor and runtime are the core. Switch Orders off and you can still run complete price, support or information flows, use the inbox and test in the simulator. Existing orders remain available in storage; automatic creation stops.
+
+One **Create order** card holds an ordered list of collection steps. Each step has exactly three authoring fields: the message to send, the expected type (**Message**, **Photo** or **Document/PDF**) and a free label for the order record. A wrong type neither advances nor overwrites a previous answer. Connect the card's **After collection** and **After finalization** outputs independently.
+
+The order number is reserved when collection begins. It stays predictable while another, later order becomes ready first. Operators can inspect all answers and media, request clarifications and explicitly finalize an order with a message they write. A failed send leaves the order open; repeating the same confirmed operation does not duplicate it.
+
+![Order detail with a labeled synthetic photo and original download](docs/screenshots/order-en.png)
+
+## Configuration
+
+Copy no real credentials into the repository. [`.env.example`](.env.example) documents the supported environment settings; [the operations guide](docs/OPERATIONS.md) explains backups, upgrades and access boundaries.
+
+| Setting | Purpose |
+| --- | --- |
+| `HOST`, `PORT` | Native listen address and host-facing port. Compose keeps the application port internal and binds the host port to loopback. |
+| `PUBLIC_ORIGIN` | Exact browser origin allowed for mutations. Update it when changing the port or placing the app behind HTTPS. |
+| `DATA_DIR` | Private persistent directory; Compose uses `/app/data` on a named volume. |
+| `PROVIDER` | Defaults to `mock`. Keep this for tests without a number. |
+| `WEBHOOK_SECRET` | Random webhook authentication secret generated locally. |
+| `WAHA_URL`, `WAHA_API_KEY`, `WAHA_SESSION`, `WAHA_IMAGE` | Optional gateway settings. They are unused by the mock provider. |
+
+All active users have **full access**, including users, private media and instance settings. There is no role-based access control or public signup. New team accounts receive a locally chosen temporary password and must replace it on first login; SMTP is not required. Deactivation revokes sessions, and the last active user cannot be deactivated.
+
+Business variables such as `{{empresa.nome}}` and `{{entrega.prazo_estimado}}` can be inserted into flow messages. Values are literal data, not executable code. Missing variables require a configured fallback or produce a readable error. Orders preserve the delivery estimate captured when they were opened; changing the current business default does not silently change old commitments.
+
+### Time and scheduling
+
+Instants are stored as UTC timestamps. Operational dates and calendar input use the configured business IANA time zone, defaulting to **`America/Sao_Paulo`**. The interface language changes formatting, not the business time zone or the stored instant.
+
+For example, **17 December 2026 at 23:55 in São Paulo** is **18 December 2026 at 02:55 UTC**. Switching the UI from Portuguese to Indonesian, reloading in a Jakarta browser or running the server in UTC must preserve that instant and display it according to the same business-zone policy. A due synthetic dispatch still runs once. Ambiguous or nonexistent daylight-saving wall times are rejected rather than silently shifted.
+
+The calendar is internal. There is no Google Calendar, Outlook or regional service integration.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI["Web UI · desktop and mobile"] --> API["Node HTTP API"]
+    API --> Runtime["Versioned deterministic runtime"]
+    Runtime --> SQLite["Private SQLite state"]
+    API --> Files["Private media and branding"]
+    Runtime --> Provider["Provider interface"]
+    Provider --> Mock["Local mock transport"]
+    Provider -. optional adapter .-> WAHA["WAHA gateway"]
+```
+
+A single Node process owns a local SQLite data directory. Conversation progress, flow/model versions, deduplication, order collection, sessions and scheduled work persist locally. Media originals stay private and require an authenticated download. Do not share one data directory between replicas or use a network filesystem.
+
+There is no AI model, inference service, prompt interpretation or AI API key in the product. Conditions are explicit rules.
+
+### WAHA is optional and unofficial
+
+WAHA is an unofficial WhatsApp HTTP API, not a Meta service. Its capabilities vary by release and engine; changes upstream can break behavior or restrict a number. Use only authorized accounts and data. Zigue does not provide protection bypasses or evasion mechanisms.
+
+The optional Compose profile is a lab definition: no real session is created, its gateway port is not published and the internal network has no outbound Internet route. It is not an operational connected WhatsApp deployment. The current app blocks real WAHA outbound finalization and pairing; mock tests are not proof of delivery through WhatsApp.
+
+Review [WAHA capabilities and limits](docs/WAHA.md) before changing the provider. Choose an official image for the host architecture and verify its tag/digest. Do not assume a paid, engine-specific or version-specific feature is available in every Core installation.
+
+## Security and operations
+
+- Local passwords use salted hashes; authenticated cookies are not readable by JavaScript.
+- Mutations validate origin and use an application header. WAHA webhooks require an independent HMAC signature.
+- Uploads have a size limit, a type allowlist and content validation. Conversation attachments and their original downloads remain private.
+- Name/logo/theme information is intentionally public for the login screen. Do not upload private content as instance branding.
+- `.env`, data directories, session files, media, dumps, caches and backups must stay outside Git and public image assets.
+
+An Internet-facing trial needs an explicitly authorized host, HTTPS, a correct `PUBLIC_ORIGIN`, private backups and reviewed access. Publishing source does not deploy a service. See [operations](docs/OPERATIONS.md) for upgrade and recovery steps.
+
+### Backups and upgrades
+
+Stop the application before copying **all** of `DATA_DIR` to a private location outside the checkout, including authentication, state, media and branding. Protect `.env` separately. A single live SQLite file is not a complete backup.
+
+Before an upgrade, take a consistent backup and select a reviewed commit/release. Rebuild and recreate the app while keeping its volume:
 
 ```sh
-node scripts/setup-env.mjs
-docker compose config --quiet
-docker compose up --build -d
+docker compose build app
+docker compose up -d --wait app
 docker compose ps
 ```
 
-Abra [http://localhost:3210](http://localhost:3210) e faça o primeiro cadastro. A porta é publicada apenas no loopback do host. `docker compose logs --tail=50 app` ajuda a diagnosticar a inicialização. `docker compose down` para o aplicativo e conserva os volumes; não acrescente `-v` se quiser manter os dados.
+Verify login, a saved order/conversation and an authenticated original download. Do not run `down -v` or restore only part of an instance. See [backup, restore and upgrade procedures](docs/OPERATIONS.md#private-backup).
 
-Apenas `app` sobe por padrão. O perfil WAHA é laboratório opcional, isolado, sem porta publicada, sem Internet e sem sessão criada. Não é necessário para o simulador nem representa uma integração operacional com uma conta. Consulte [WAHA: capacidades e limitações](docs/WAHA.md) antes de mudar esse perfil. O script de configuração precisa gerar ambos os segredos antes de qualquer uso do gateway.
+### Troubleshooting
 
-Antes de baixar imagens, confira espaço disponível e a localização do disco do Docker Desktop. No Mac de desenvolvimento, ele está em `/Volumes/D/Development/Docker/DockerDesktop/Docker.raw`. Não mova discos ou limpe caches de outros projetos como parte da instalação.
+| Symptom | First check |
+| --- | --- |
+| Cannot open the app | Check `docker compose ps`, its health and the loopback host port. A local binding is not a public URL. |
+| Saving fails with an origin error | Match `PUBLIC_ORIGIN` to the browser's exact origin; keep validation enabled. |
+| A photo/PDF step does not advance | Supply the expected file type. Text or “yes” is not an attachment. |
+| Order remains open after sending | A failed/pending finalization must preserve it. Review the error before retrying. |
+| Scheduled message waits during takeover | Return control explicitly; changing language does not resume automation. |
+| Different date formatting | Check the business time zone; locale must not move the stored instant. |
+| Container build or WAHA fails | Review [operations](docs/OPERATIONS.md#troubleshooting), image architecture and [provider limits](docs/WAHA.md). |
 
-A configuração Compose desta entrega passou em `config --quiet`. Build, inicialização e healthcheck do contêiner ficaram **pendentes neste Mac**: o daemon Docker não conseguiu iniciar, com o armazenamento interno quase cheio, embora o disco de dados Docker no D tenha espaço. A validação executável foi feita pelo aplicativo nativo; não trate a configuração válida como confirmação de execução Docker.
-
-## Núcleo e módulos
-
-O núcleo inclui dashboard, inbox com uma conversa por contato/provedor, histórico, etiquetas, pausa e retomada, editor visual e simulador. Espera menu numérico, sim/não, texto, texto longo, número, imagem ou anexo, com campos obrigatórios/opcionais e recuperação de entrada inválida. Usa mensagens numeradas em texto para compatibilidade.
-
-O módulo **Pedidos** acrescenta coleta por cards, fila, esclarecimentos e estados operacionais. A ativação é independente do núcleo. Com o módulo desligado, o fluxo e suas perguntas continuam utilizáveis, sem criar pedidos nem gravar campos de pedido; os demais nós continuam funcionando. Pedidos existentes são preservados. A Agenda interna também tem ativação própria. Veja [arquitetura modular e propostas futuras](docs/MODULES.md).
-
-## Aparência e marca da instância
-
-Em **Módulos e ajustes → Aparência**, escolha **Glass** (padrão), **Neobrutalismo** ou **Clássico**. Os temas alteram superfícies, contornos, cantos, sombras, navegação, conversas, editor e login, além das cores. Não modificam fluxos ou pedidos.
-
-Personalize o nome visível, logo, fonte local e paleta. O logo também aparece no login e no ícone da aba. **Ver prévia** aplica o resultado apenas naquele navegador; **Salvar aparência** persiste para todas as contas da instância. **Restaurar padrão do tema** devolve nome/logo Zigue, cores e fonte do tema selecionado, sem apagar dados do negócio. Alertas de contraste ajudam a revisar a leitura.
-
-Logos enviados devem ser PNG, JPEG ou WEBP, até 512 KiB, com tipo real validado. SVG, HTML, CSS livre e fontes remotas não são aceitos. Nome, tema, paleta e logo atual são públicos para renderizar o login; arquivos de conversas permanecem privados. Envie como marca somente conteúdo que possa aparecer antes da autenticação. Apenas o logo atual é servido pela API de aparência.
-
-## Contas da equipe
-
-A área **Usuários** permite criar, listar e desativar contas individuais. **Todos os usuários ativos têm acesso completo**, inclusive a arquivos, conversas, fluxos, pedidos, aparência e gestão de outras contas. Não há papéis ou níveis de permissão nesta versão.
-
-Ao adicionar alguém, escolha seu usuário e uma senha temporária de pelo menos 12 caracteres. O primeiro acesso exige a troca dessa senha antes de liberar o restante da plataforma. Não há cadastro público, SMTP, envio automático de senha ou recuperação por e-mail. Desativar uma conta revoga suas sessões; o último usuário ativo não pode ser desativado.
-
-Ações como assumir/devolver atendimento, editar/publicar fluxo e finalizar pedido registram a identidade individual no histórico/auditoria. Instalações da versão de conta única migram o administrador existente para o usuário `admin`, preservando o hash de senha e vinculando as sessões. Veja [configuração e contratos de acesso](docs/CONFIGURATION.md).
-
-## Criar um fluxo
-
-Escolha um exemplo ou crie um fluxo na área **Fluxos**. Arraste os cards da paleta para o canvas, mova-os para organizar o desenho e arraste conexões entre portas. Selecione um card para editar seu conteúdo. Salve o rascunho e publique após validar as ligações; conversas iniciadas conservam a versão publicada com que começaram.
-
-O card **Perguntar** tem quatro saídas visíveis. Clique na aresta para configurar sua condição, por exemplo resposta exata `1`, `2`, `3` ou `4`; a condição pertence à conexão. Uma aresta “sempre” pode ser uma rota alternativa para entradas sem correspondência; sem essa rota, a pergunta repete a recuperação de entrada inválida. A comparação exata normaliza maiúsculas, acentos e pontuação, preservando a mensagem original no histórico. O `0` pode ser uma opção local, sem reserva para atalho global. Menus numerados em texto deixam claro o que a pessoa deve responder.
-
-Perguntas genéricas opcionais aceitam `pular`; sim/não aceita `1`/`sim` e `2`/`não`. O fluxo também pode informar preços, encaminhar para atendimento humano ou encerrar após uma mensagem, sem depender de Pedidos.
-
-Uma mensagem pode conter texto e mídia. O histórico é preservado mesmo quando um nó não vira campo estruturado. Não há número fixo de perguntas por fluxo ou de esclarecimentos sucessivos; cada mensagem tem limite de segurança de 20 mil caracteres.
-
-## Gatilhos globais no editor
-
-Podem existir vários cards **Gatilho global** no mesmo fluxo. Cada um é uma entrada visual, sem seta de entrada. Configure texto de correspondência, modo exato ou frase delimitada, prioridade e ativação; arraste a saída ao card que deve responder. O destino pode ser uma mensagem, menu, encerramento ou atendimento humano. Novos gatilhos começam desativados; não existem gatilhos ou atalhos globais predefinidos. O `0` continua disponível em menus locais.
-
-Use correspondência exata para uma entrada completa e frase delimitada para reconhecer um termo sem casar pedaços de outras palavras. Gatilhos para menu ou resposta não devem perder um pedido em andamento. Atendimento humano pausa a automação até a retomada pelo operador. Publique e simule cada caminho, incluindo uma entrada que não deva casar.
-
-Os destinos são cards da versão publicada. Não há nó dedicado de chamada a subfluxo reutilizável por referência nesta versão.
-
-## Variáveis de negócio e prévia
-
-Cadastre variáveis em ajustes e use o seletor no editor para inserir valores nas mensagens. `{{empresa.nome}}` e `{{entrega.prazo_estimado}}` são padrões disponíveis. Uma variável de negócio tem nome, valor, unidade opcional e alternativa quando estiver vazia. A prévia ajuda a conferir o texto antes da publicação; variável desconhecida, malformada ou sem valor/alternativa produz erro legível.
-
-O prazo dinâmico de entrega pode mudar sem republicar o fluxo. Ao reservar um pedido, o Zigue salva a previsão daquele momento; `{{pedido.prazo_estimado}}` usa essa previsão preservada, enquanto `{{entrega.prazo_estimado}}` consulta o valor atual. `{{pedido.numero}}` exige contexto de pedido.
-
-Referências avançadas a respostas de campos só são permitidas quando o campo é autorizado para saída e não é sensível. Esses cuidados não criptografam o banco: dados privados e backups continuam exigindo proteção. Variáveis são valores literais, sem execução de código, avaliação de expressões ou IA.
-
-## Criar pedido com várias informações
-
-Ative Pedidos e arraste **um card Criar pedido** ao fluxo. Escolha quantas informações ele deve coletar; adicione, remova ou reordene as etapas dentro do próprio card. Cada etapa tem somente:
-
-1. **Mensagem a enviar:** a pergunta exibida ao contato.
-2. **Tipo de resposta:** Mensagem, Foto ou Documento (PDF).
-3. **Rótulo na ficha:** o nome livre que identifica aquela resposta no pedido.
-
-Não é preciso criar modelo, esquema ou vínculo de campo. O card reserva **um** número FIFO ao entrar e pergunta as informações na ordem configurada. Uma resposta válida preenche só a etapa atual. Um tipo incorreto repete a pergunta sem avançar nem reservar outro número. Só a última resposta válida deixa o pedido pronto e segue a saída **Após concluir coleta**.
-
-O rótulo pode ser “Nome”, “CPF”, “Endereço”, “Foto do pet” ou qualquer outro nome do negócio, sem campos pessoais fixos. Espere Mensagem para conservar zeros à esquerda em identificadores. Foto e Documento são tipos explícitos, sem inferência pelo rótulo. Construa complementos opcionais por ramificações do fluxo; não há um quarto campo de configuração em cada etapa.
-
-Escolhas de menu, textos, mídias e legendas ficam no pacote da execução. Um anexo espontâneo é associado como avulso quando há um único pedido ativo inequívoco; se houver ambiguidade, permanece no histórico da conversa sem adivinhar o destino. A implementação mantém compatibilidade interna com cards individuais e uma API avançada opcional de modelos; nenhum desses mecanismos é pré-requisito para o card agrupado. Versões publicadas e execuções preservam a configuração utilizada.
-
-Em **Pedidos**, filtre por status e abra o pacote para conferir respostas, escolhas, responsável/variante, anexos e linha do tempo. **Baixar original** exige sessão autenticada e conserva os bytes enviados; miniaturas são prévias. A URL privada é `/api/media/:id?download=1`.
-
-Um esclarecimento declara o tipo esperado e mantém a etapa da execução. Entrada inválida repete a recuperação. Há uma pergunta pendente por vez, com quantos esclarecimentos sequenciais forem necessários. A ação **Retomar** da interface cancela a espera pendente e reapresenta a etapa preservada; não reserva uma palavra de comando nas mensagens do contato.
-
-### Finalizar um pedido
-
-**Pronto** significa que a coleta acabou; **concluído** é um passo posterior. No rodapé do pedido, use **Finalizar pedido**, escreva a mensagem de conclusão e confirme a simulação. A requisição usa uma chave de idempotência: repetir a mesma confirmação não deve duplicar a mensagem nem a conclusão. Enquanto pendente ou em falha, o estado e o progresso permanecem preservados.
-
-Somente uma confirmação bem-sucedida do provedor **mock local** conclui essa operação. O endpoint `/api/orders/:id/finalize` rejeita qualquer provedor diferente de `mock` com HTTP `409` antes de enviar. Esta interface não comprova entrega pelo WhatsApp e não habilita envio real.
-
-A porta **Após finalizar pedido** é independente de **Após concluir coleta**. Conecte-a somente se quiser executar outra etapa depois da conclusão pelo operador. Sem essa conexão, a execução encerra sem enviar boas-vindas, voltar ao menu ou limpar dados automaticamente. Progresso, variáveis e histórico são preservados. Se o atendimento estiver assumido/pausado, a continuação permanece pendente até o operador devolver o atendimento.
-
-## Atendimento humano e mensagens com espera
-
-Na inbox, **Assumir** pausa a automação e permite registrar mensagens manuais simuladas. Entradas continuam no histórico. **Devolver** abre a escolha de continuar ou reiniciar; o modo sugerido vem dos ajustes do negócio. Continuar preserva a etapa e a continuação pendente. Reiniciar é uma ação deliberada: cancela a continuação e mensagens agendadas da execução antiga, volta ao início do fluxo e não cria outro pedido antes de chegar novamente à contratação.
-
-Um card Mensagem pode responder imediatamente ou aguardar o intervalo configurado, em minutos, com sugestão inicial de 30 minutos. A espera é persistente e não deve disparar duas vezes após reiniciar o processo. Atendimento assumido/pausado segura o disparo; reiniciar deliberadamente o atendimento cancela os agendamentos antigos. Tudo permanece no provedor local nesta versão, sem envios reais.
-
-## Agenda interna
-
-Ative Agenda para organizar entrega, retirada ou prazo de um pedido. Informe início, fim e fuso; o intervalo padrão é de 30 minutos quando o fim é omitido. O módulo guarda datas ISO em UTC e o fuso IANA informado, com `America/Sao_Paulo` como padrão de negócio.
-
-Um pedido tem no máximo um evento ativo de cada tipo; salvar o mesmo pedido e tipo atualiza o evento em vez de duplicá-lo. Horários sobrepostos no mesmo recurso são rejeitados. Cancelar preserva o registro, libera o intervalo e atualiza o vínculo do pedido.
-
-Essa agenda é interna, sem Google Calendar, Outlook ou qualquer calendário externo. Não oferece um sistema completo de reserva de serviços, catálogo ou pagamentos. Desativá-la conserva o núcleo e os registros existentes.
-
-## Simular os dois exemplos
-
-Use o **Simulador** com identificadores fictícios, como `pet-ana` e `flor-bia`. A primeira entrada `oi` abre a conversa e mostra o menu; não responde à primeira pergunta. Siga as opções exibidas. JPEG, PNG, WEBP e PDF são aceitos até 5 MiB por arquivo. Perguntas de imagem precisam de imagem; PDF satisfaz pergunta de anexo.
-
-**Gravação de foto de pet** (`pet`): entre em contratar, escolha placa ou quadro, envie a foto, envie o PDF fictício de autorização e escolha se deseja adicionar texto à gravação. Confirme o pedido no fim. Primeiro envie texto na etapa da foto para conferir a recuperação de entrada inválida: a pergunta e a reserva devem permanecer. Depois envie uma imagem válida e confira produto, foto, documento e texto no pedido.
-
-**Floricultura** (`flowers`): entre em comprar, escolha rosas, girassóis ou orquídeas. Responda se quer cartinha; se sim, envie o texto. Responda se quer imagem e envie a foto quando solicitado; a ramificação permite seguir sem imagem. Confirme no fim. Repita com outro contato recusando as opções para testar os caminhos opcionais.
-
-O contato conserva uma única conversa. Um novo atendimento usa a mesma conversa e mantém o histórico. Uma próxima entrada pode iniciar nova execução após o encerramento, mas finalizar o pedido por si só não envia o menu automaticamente. A ação Reiniciar do operador é uma escolha deliberada separada. Use outro identificador fictício quando quiser comparar duas execuções simultaneamente.
-
-### Fila, pausa, retomada e deduplicação
-
-Inicie a contratação de Ana e deixe-a aguardando uma foto. Inicie depois a de Bia e complete-a: Bia pode ser atendida enquanto Ana aguarda; Ana conserva o número reservado antes. Complete Ana e confira datas, ordem e anexos. Os números são imutáveis, e não uma posição compacta recalculada quando outro pedido termina.
-
-O número é reservado **ao entrar no card Criar pedido**, pela ordem de processamento no servidor. Não depende da conclusão das perguntas, da abertura da tela ou de timestamp externo. O histórico conserva os horários e o servidor determina a ordem FIFO. Datas têm fuso explícito e a UI usa o horário local do navegador.
-
-Na inbox, assuma o atendimento, registre uma resposta manual e simule nova entrada. A entrada deve ser preservada sem avançar o fluxo. Devolva escolhendo continuar e confira a pergunta pendente. Solicite um esclarecimento tipado no pedido, responda pelo simulador e repita o ciclo para registrar detalhes adicionais. “Aguardando retorno” conserva a reserva sem bloquear os outros contatos.
-
-Use a opção de repetir evento no simulador. O mesmo ID deve indicar duplicação e preservar etapa, histórico e pedido. Uma mensagem nova precisa de ID novo. A deduplicação e a atualização do estado são persistidas juntas.
-
-Desative Pedidos e simule os caminhos de preços e suporte: o núcleo deve continuar respondendo sem criar uma reserva. Ative novamente para repetir os exemplos de contratação.
-
-## Segurança e publicação do código
-
-A instalação tem contas locais individuais, senha com hash e sessão autenticada. Todas as contas ativas têm acesso completo; não há RBAC. Cookies não ficam acessíveis ao JavaScript. Mutações da UI verificam origem e exigem header próprio; webhooks usam assinatura HMAC independente. Uploads têm limite, tipos permitidos e verificação de assinatura. Mídias ficam privadas e só são servidas a sessões autenticadas, inclusive o download original.
-
-Mantenha `.env`, `data/`, dumps, mídias privadas, caches e backups fora do Git. Eles podem conter dados pessoais, hashes e credenciais. Ignore e contexto Docker excluem caminhos locais conhecidos; revise tudo antes de publicar:
+## Tests and CI
 
 ```sh
-git status --short
-git diff --cached --stat
-git diff --cached
-```
-
-Confirme proprietário e visibilidade do repositório GitHub antes do primeiro push. Publique somente fixtures sintéticas autorizadas, código próprio e avisos das dependências. Não publique dados, números, infraestrutura ou credenciais de outra empresa.
-
-Esta entrega é local. Publicação do código não disponibiliza o serviço na Internet. Uso externo requer destino autorizado, HTTPS, retenção e backup, revisão de permissões e integração operacional do gateway. Não há deploy em VPS/live incluído.
-
-WAHA é uma API não oficial: um número pode sofrer restrições e o engine pode parar após mudanças do WhatsApp. Use somente contas e dados autorizados. Não há promessa de evitar bloqueio nem mecanismos de evasão. Veja as [fontes oficiais e limitações](docs/WAHA.md).
-
-## Persistência e backup
-
-SQLite é local. Execute uma instância por diretório de dados; não compartilhe o volume entre réplicas nem use filesystem de rede. Para uma cópia consistente nesta versão, pare o processo e copie **todo** `DATA_DIR`, incluindo bancos de estado, autenticação e aparência, logos e mídias, para um destino privado. No Docker, pare `app` antes de exportar o volume `zigue_zigue_data`. Restaure com o processo parado e as permissões do usuário do contêiner (`uid 1000`).
-
-Guarde `.env` separadamente e proteja-o como segredo. Não use `docker compose down -v` para atualizar. Não há níveis de permissão, criptografia de disco pelo app, sincronização ou expurgo automático de mídia. Planeje retenção e capacidade antes de dados reais.
-
-## Testes
-
-Os testes de motor e API não exigem telefone:
-
-```sh
+npm ci
 npm test
 npm run check
-```
-
-Para testes de interface, instale as ferramentas de desenvolvimento. Neste Mac, o projeto e os caches ficam no D; os comandos abaixo mantêm também o navegador de teste dentro da pasta ignorada:
-
-```sh
-npm ci --cache .cache/npm
 PLAYWRIGHT_BROWSERS_PATH=.cache/playwright npx playwright install chromium
 PLAYWRIGHT_BROWSERS_PATH=.cache/playwright npm run test:ui
 ```
 
-A validação pelo app deve percorrer os três temas em desktop/mobile, marca e restauração, contas com troca obrigatória e desativação, os dois exemplos, criar um card agrupado e suas saídas, conectar as quatro saídas de Perguntar, testar gatilhos, imagens, opcionais, entrada inválida, Assumir/Devolver, espera persistente, esclarecimento, fila, datas/ordem e deduplicação. Finalização deve incluir sucesso, falha, repetição e a continuação deliberada, além do núcleo com Pedidos desligado. Testes locais não validam pareamento, entrega real ou compatibilidade operacional completa de WAHA/WEBJS.
+The [CI workflow](.github/workflows/ci.yml) runs on Ubuntu x64 with the mock transport and synthetic data. It covers native/API tests, browser tests and a Compose build/health/restart smoke. The smoke runs `scripts/smoke-compose.mjs` before and after a controlled `docker compose restart app`; no WhatsApp account or repository secret is needed.
 
-O [relatório de verificação](docs/VERIFICATION.md) registra os testes executados, as evidências locais e os limites desta entrega.
+To regenerate the documentation images after installing the browser, run `PLAYWRIGHT_BROWSERS_PATH=.cache/playwright node scripts/capture-readme.mjs`. The script creates a fresh mock instance, generates its own synthetic media and removes its temporary data after capture.
 
-## Estrutura e licença
+Local checks and a green workflow only cover the tested environment. They do not prove real WhatsApp delivery, Safari/iPhone behavior or production readiness for a particular VPS.
 
-```text
-server.js             HTTP, autenticação, uploads e rotas privadas
-src/                  motor, módulos, contas, aparência e provedor
-public/               interface, editor visual e logo SVG original
-test/                 testes locais
-scripts/setup-env.mjs configuração exclusiva sem sobrescrever segredos
-docs/                 contrato, módulos, integração, design e licenças
-compose.yaml          aplicativo e gateway opcional isolado
-```
+## Documentation
 
-Consulte [operação mobile e limites da revisão](docs/MOBILE.md), [kit de marca](docs/BRAND.md), [contrato interno](docs/CONTRACT.md), [módulos](docs/MODULES.md), [design](docs/DESIGN.md), [configuração e contas](docs/CONFIGURATION.md) e [dependências](docs/DEPENDENCIES.md). Código próprio sob [MIT](LICENSE); serviços e dependências conservam suas próprias licenças.
+| Guide | Language |
+| --- | --- |
+| [Complete usage guide](docs/README.pt-BR.md) | Português (Brasil) |
+| [Operations, backups and troubleshooting](docs/OPERATIONS.md) | English |
+| [Runtime and flow contract](docs/CONTRACT.md) | Português (Brasil) |
+| [Modules and extension boundaries](docs/MODULES.md) | Português (Brasil) |
+| [Accounts and configuration](docs/CONFIGURATION.md) | Português (Brasil) |
+| [Mobile behavior](docs/MOBILE.md) | Português (Brasil) |
+| [Brand kit](docs/BRAND.md) | Português (Brasil) |
+| [WAHA capabilities](docs/WAHA.md) | Português (Brasil) |
+| [Dependencies and licenses](docs/DEPENDENCIES.md) | Português (Brasil) |
+| [Release verification](docs/VERIFICATION.md) | English |
+
+## License
+
+Zigue's own code, vector assets and synthetic examples are licensed under [MIT](LICENSE). Dependencies and the separate WAHA service retain their own licenses and terms; see [dependency notices](docs/DEPENDENCIES.md).
+
+The screenshots above are captured from the running application with synthetic names, files and conversations. They contain no customer records, real WhatsApp sessions or private instance data.

@@ -16,7 +16,7 @@ Todos os arquivos distribuídos estão em `public/brand/`. `public/logo.svg` é 
 | Aplicativo / instalação | `app-icon.svg`, `app-icon-192.png`, `app-icon-512.png` |
 | Paleta legível por ferramentas | `palette.json` (arquivo local; não servido pela rota de imagens) |
 
-A prancha é exportada para `.artifacts/brand-v3/brand-kit-v3.png`. O comparativo novo fica em `.artifacts/brand-v3/wordmark-before-after-v3.png` e o snapshot anterior com hashes em `.artifacts/brand-v3/before/`. As explorações v2 ficam em `.artifacts/brand-v2/` e não são assets publicados do aplicativo.
+O exportador reproduz a prancha e as métricas em `.artifacts/brand-v3/`, diretório de saída ignorado pelo Git. Os assets distribuídos e versionados são os arquivos de `public/brand/`.
 
 ## Cores, tipografia e licença
 
@@ -50,7 +50,7 @@ PLAYWRIGHT_BROWSERS_PATH=.cache/playwright node scripts/export-brand.mjs
 node --test test/brand.test.js test/appearance.test.js
 ```
 
-O exportador escreve provas novas em `.artifacts/brand-v3/`, sem substituir a prancha v2. As caixas de tinta e o centro/padding dos PNGs 16/32/192/512 são medidos em `icon-optics-v3.json`; os ícones de aplicativo devem permanecer dentro da circunferência segura de 80% do lado. O exportador usa os próprios SVGs locais para gerar PNGs transparentes, o contêiner ICO e a prancha. Não consulta serviços externos, não redesenha bitmaps e não instala ferramentas.
+O exportador escreve suas saídas em `.artifacts/brand-v3/`. As caixas de tinta e o centro/padding dos PNGs 16/32/192/512 são medidos em `icon-optics-v3.json`; os ícones de aplicativo devem permanecer dentro da circunferência segura de 80% do lado. O exportador usa os próprios SVGs locais para gerar PNGs transparentes, o contêiner ICO e a prancha. Não consulta serviços externos, não redesenha bitmaps e não instala ferramentas.
 
 ## Centro óptico dos ícones (v3)
 

@@ -1,48 +1,69 @@
-# Verificação da primeira versão
+# Release verification
 
-Executada em 16/12/2026 no Mac de desenvolvimento, em `/Volumes/D/Development/Projects/Zigue`. Apenas contatos, credenciais de teste e arquivos sintéticos. Nenhuma conta de WhatsApp foi pareada e nenhum envio real foi feito.
+This file separates the tests a release must pass from behavior that has not been exercised. Test data must be synthetic, the provider must be `mock`, and no real WhatsApp account may be paired.
 
-## Resultado
+## Current release status
 
-- `npm run check`: aprovado.
-- `npm test`: 92 casos de motor, HTTP, contas, aparência, variáveis, calendário e agendamento aprovados.
-- `npm run test:ui`: 10 casos integrados em Chromium aprovados em uma única execução (1,3 minuto), mais um teste adicional de navegação por teclado aprovado isoladamente (11 casos de UI no total).
-- App nativo: `/health` retorna HTTP 200; dados privados retornam 401 antes do login; instalação principal permanece aguardando criação da conta inicial.
-- `docker compose config --quiet`: aprovado. Build, execução e healthcheck no contêiner não foram verificados: o Docker Desktop voltou a responder que não conseguia iniciar. O disco Docker está no D, mas o SSD interno tinha cerca de 2,3 GiB livres na última checagem. Nenhum contêiner alheio foi removido ou reiniciado.
+For the exact release result, open the [CI runs](https://github.com/ReVG08/Zigue/actions/workflows/ci.yml) and select the run whose head SHA matches the commit being reviewed. A green result for another commit or branch is not evidence for this version.
 
-## Casos observados pelo aplicativo real
-
-| Área | Evidência verificada |
+| Check | Status for this release |
 | --- | --- |
-| Teclado | Enter conecta portas, abre e edita a própria seta e publica; foco visível e condição persistida. |
-| Editor | Cards arrastados para o canvas e reposicionados; quatro setas do mesmo Perguntar arrastadas, clicadas e configuradas com condições 1/2/3/4. |
-| Criar pedido | Um card agrupado com cinco informações e somente três controles por informação; uma ficha com cinco rótulos, foto e PDF original autenticado; tipo errado não avança. |
-| Exemplos | Pet completo com foto, autorização PDF, texto opcional e confirmação; floricultura com flor 2, cartinha e foto, e outra execução sem opcionais. |
-| Fila | A entra primeiro; B conclui antes e aparece em Prontos; A mantém número e horário originais. |
-| Retomada | Refresh e evento repetido preservam estado; dez esclarecimentos no mesmo pedido; Assumir impede avanço e Devolver permite continuar ou reiniciar. |
-| Gatilhos | Cards sem entrada e saídas conectadas; 0 retorna ao menu sem perder ficha; retomar recupera o índice; frase com agente transfere uma vez e respeita pausa; reagente não dispara. |
-| Finalização | Modal vazio escrito pelo operador; falha não conclui; duplo clique/repetição não duplica; saída após finalização é distinta da saída após coleta; evento aguarda devolução quando pausado. |
-| Atraso | Follow-up de 30 minutos com relógio controlado; persiste, espera na pausa, entrega uma vez e é cancelado por reinício/execução inválida. |
-| Variáveis e Agenda | Prazo muda de 2 para 4 dias sem republicar; compromisso anterior permanece; evento interno vinculado ao pedido e persistente. |
-| Módulo desligado | Preços, suporte, inbox e simulador continuam funcionando, sem criar pedidos e com dashboard como início. |
-| Temas | Glass padrão, Neobrutalismo e Clássico com superfícies diferentes; inbox/editor em desktop e mobile; preview, contraste, logo, fonte, persistência e reset do tema. |
-| Usuários | Duas contas fictícias independentes; senha temporária exige troca; ambas têm acesso completo; desativação revoga sessões; último usuário ativo protegido. |
+| Syntax and native/API suites | Run `npm run check` and `npm test`; see the matching CI run for the result. |
+| Five-language catalog, placeholders, plurals and persistence checks | Included in the native/browser tests; see the matching CI run. |
+| Browser journeys and visual review | Chromium journeys run in CI. Visual scope and limits are listed below; browser tests are not a hardware claim. |
+| Linux x64 Compose build, health and persistence after container restart | Established only by a successful `compose-smoke` job for this commit. A Compose parse alone does not satisfy it. |
+| Real WhatsApp pairing or delivery | Not enabled or tested; outside this release's mock validation. |
+| Safari/iPhone hardware, installed PWA and native-tab favicon | No claim of coverage. |
 
-Capturas e relatório HTML ficam em `.artifacts/evidence/` e `.artifacts/ui-report/`. São arquivos locais ignorados pelo Git. Exemplos de capturas: `editor-four-edges.png`, `order-five-fields-photo-pdf.png`, `pet-foto-pdf-esclarecimentos.png` e `themes-glass-mobile-inbox.png`.
+The [Ubuntu CI workflow](../.github/workflows/ci.yml) runs the native tests, Chromium journeys and an isolated Compose smoke using synthetic data. Its actual result is the source of truth for that runner and commit. Local preparation did not execute Docker Compose; configuration parsing and a native two-phase restart smoke do not prove container execution. Source publication is separate from deploying a service.
 
-## Segurança e persistência
+## Reproduce
 
-Testes HTTP incluem assinatura HMAC sobre bytes originais, rejeição de URL externa/traversal no download, validação de estrutura e tamanho de arquivos, mídia privada, foto com legenda e mídia indisponível. Após reiniciar o app de teste e reentregar a foto assinada, houve um único pedido e um único anexo, com um só download do provedor fictício.
+```sh
+npm ci
+npm run check
+npm test
+PLAYWRIGHT_BROWSERS_PATH=.cache/playwright npx playwright install chromium
+PLAYWRIGHT_BROWSERS_PATH=.cache/playwright npm run test:ui
+```
 
-A revisão encontrou e corrigiu duplicação de mídia, falha de regex em uploads próximos de 5 MiB, vazamento horizontal do canvas mobile, perda de formulário durante carregamento da lista de usuários e uma corrida de revogação. A regressão desta última mantém o corpo HTTP aberto, desativa a conta e confirma que a mutação posterior é recusada.
+The Compose smoke uses `scripts/smoke-compose.mjs` in before/after phases around a controlled restart of the application container. The workflow contains the complete invocation and generates its own ephemeral configuration without printing secrets. It starts only this test project's mock application.
 
-O índice Git foi revisado: MIT e notas de dependências presentes; `.env`, SQLite, dumps, mídias, caches, capturas e dependências excluídos. Somente fixtures sintéticas geradas pelo código foram incluídas. Proprietário GitHub confirmado: `ReVG08`.
+## Acceptance coverage
 
-## Limites e pendências
+| Area | Behavior to assert |
+| --- | --- |
+| Localization | pt-BR is the default; en/es/ru/id have complete message keys and compatible placeholders. User preference persists through reload and separate sessions. Login/setup device choice works before authentication. |
+| Data boundaries | Changing language leaves custom names, labels, prompts, entered content, attachments and conversation text untouched. White-label identity still applies in all themes. |
+| Dates and schedules | UI language changes formatting only. Business IANA time zone, stored UTC instants and existing scheduled jobs remain unchanged. |
+| Time-zone regression | Schedule at 23:55 on 17 December 2026 in `America/Sao_Paulo` = `2026-12-18T02:55:00.000Z`; switch pt-BR to id, reload with browser `Asia/Jakarta` and server UTC; display according to business-zone policy and dispatch once using a controlled clock. |
+| Editor | Visible edge conditions, draft/publication isolation, global-trigger priority, basic mobile authoring and selection without a false dirty flag. |
+| Order collection | One grouped card, typed sequential steps, stable labels and a single FIFO record; invalid text does not satisfy photo/PDF, and originals require authentication. |
+| Example journeys | Pet and flower flows, optional text/media, invalid responses, refresh, repeated events, preserved entry order and clarification cycles. |
+| Finalization | Human-written message; failure leaves the order open; success follows only the configured finalization output and only once; manual pause holds the continuation. |
+| Human control | Takeover prevents collection from advancing and holds scheduled output. Return may continue or deliberately restart, preserving history and cancelling obsolete work. |
+| Users | Individual login, temporary-password change, full-access warning, deactivation revoking sessions and final active-user protection. |
+| Calendar | Internal links to the correct order, UTC persistence, resource collision checks, editing/cancellation and no external calendar creation. |
+| Visual review | Real screenshots at 360/390/430 CSS px and desktop, Cyrillic overflow checks, inbox/editor/order/settings, all three themes, approved wordmark and reduced motion. |
 
-- GitHub não publicado: o conector disponível não cria repositórios, e o navegador chegou à tela de login. O código está preparado localmente; não houve push.
-- WAHA/WEBJS foi conferido na documentação oficial e testado apenas por fixtures autenticadas. Pareamento, entrega real, mídia contra um engine conectado e uso operacional de um número não foram verificados. Envio real continua bloqueado, inclusive na finalização.
-- O perfil Compose WAHA é laboratório isolado, sem porta pública e sem acesso à Internet. Não representa uma conta operacional.
-- Agenda implementa eventos internos de entrega/retirada/prazo. Agenda completa de serviços, Catálogo, Chamados e Orçamentos seguem como extensões futuras.
-- Destinos do mapa podem ser reutilizados. Não há mecanismo separado de chamada/retorno de subfluxos por referência.
-- Instância única com SQLite; todos os usuários ativos têm acesso completo. Não há RBAC, criptografia de disco pelo aplicativo ou expurgo automático de mídia.
+Screenshots published in [the main README](../README.md) are generated from a fresh, isolated mock instance. They contain synthetic people, content and files. Browser test traces and private local execution artifacts are not public product assets.
+
+## Security and publication review
+
+Before public publication, review the complete intended tree and history, not only the latest diff:
+
+- Preserve MIT and dependency notices.
+- Keep only placeholder values in `.env.example`; exclude real `.env`, sessions, databases, dumps, uploads, private media, caches and backups.
+- Use only generated synthetic fixtures and screenshot data.
+- Confirm the intended repository owner, remote and branch. Do not force-push or overwrite unrelated remote work.
+- Verify the public commit, README, license, documentation and CI result after a successful push.
+
+HTTP coverage should include HMAC over raw webhook bytes, private media authentication, type/size validation, URL/traversal rejection, photo captions, unavailable media and re-delivery after restart. Session revocation must also reject a request whose body only finishes after deactivation.
+
+## Scope limits
+
+WAHA/WEBJS fixtures and documentation checks do not prove delivery through a connected engine. The optional gateway profile has no paired account, published gateway port or Internet route. Real outbound operations remain blocked.
+
+The calendar covers internal delivery/pickup/deadline events, not a full booking product or an external integration. Catalog, support tickets and quotations remain proposals. There is no separate referenced subflow call/return stack.
+
+The app uses a single local SQLite data directory. All active users have full access. The app does not provide RBAC, disk encryption, automatic media expiry or a storage recovery guarantee. A green CI run does not establish production readiness for a specific VPS.

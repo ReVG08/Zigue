@@ -6,6 +6,8 @@ import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { createEngine } from './src/engine.js';
 import { createAccountsStore } from './src/accounts.js';
+import { requestLocale } from './src/i18n.js';
+import { localizeError } from './public/i18n-errors.js';
 import { createAppearanceStore } from './src/appearance.js';
 import { createMediaStore } from './src/media.js';
 import { createWahaProvider, providerCapabilities, mockProvider } from './src/providers.js';
@@ -18,7 +20,9 @@ function jsonBody(raw){try { const body=JSON.parse(raw.toString('utf8')); if(!bo
 export function createApp(options={}) {
   const dataDir=resolve(options.dataDir||process.env.DATA_DIR||join(ROOT,'data'));
   mkdirSync(dataDir,{recursive:true,mode:0o700}); chmodSync(dataDir,0o700);
-  const engine=createEngine({dbPath:join(dataDir,'state.sqlite')});
+  const engineClock=options.engineClock||(()=>Date.now());
+  if(typeof engineClock!=='function')throw new TypeError('engineClock must be a function.');
+  const engine=createEngine({dbPath:join(dataDir,'state.sqlite'),now:engineClock});
   const media=createMediaStore(dataDir);
   const appearance=createAppearanceStore(dataDir);
   const accounts=createAccountsStore(dataDir);
@@ -34,10 +38,11 @@ export function createApp(options={}) {
   function origins(req){const port=server.address()?.port||process.env.PORT||3210;const configured=options.publicOrigin||process.env.PUBLIC_ORIGIN;return configured?[new URL(configured).origin]:['http://localhost:'+port,'http://127.0.0.1:'+port];}
   function checkOrigin(req){if(req.headers['sec-fetch-site']==='cross-site'||(req.headers.origin&&!origins(req).includes(req.headers.origin)))throw new HttpError(403,'Origem não autorizada.');}
   function issueSession(res,userId){const token=randomBytes(32).toString('hex');accounts.createSession(userId,hash(token),Date.now()+12*3600000);const secure=String(options.publicOrigin||process.env.PUBLIC_ORIGIN||'').startsWith('https:')?'; Secure':'';res.setHeader('Set-Cookie',`zigue=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200${secure}`);}
-  function send(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));}
+  function send(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Content-Language':res.requestLocale||'pt-BR'});res.end(JSON.stringify(data));}
   function requireId(id){if(!idPattern.test(id))throw new HttpError(400,'Identificador inválido.');return id;}
   function audited(req,result,details){const actor=session(req);if(actor&&engine.recordAudit)engine.recordAudit({actor,...details});return engine.getState();}
   async function handler(req,res){
+    res.requestLocale=requestLocale(req.headers,session(req));
     res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');res.setHeader('Cache-Control','no-store');
     res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
     res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
@@ -68,19 +73,19 @@ export function createApp(options={}) {
         if(path==='/api/appearance'&&method==='GET')return send(res,200,appearance.get());
         const brandLogo=path.match(/^\/api\/appearance\/logo\/([\w-]+)$/);
         if(brandLogo&&method==='GET'){const logo=appearance.readLogo(requireId(brandLogo[1]));if(!logo)throw new HttpError(404,'Logo não encontrado.');res.writeHead(200,{'Content-Type':logo.mime,'Content-Length':logo.buffer.length,'Content-Security-Policy':"default-src 'none'; sandbox"});return res.end(logo.buffer);}
-        if(path==='/api/session'&&method==='GET')return send(res,200,{authenticated:!!session(req),setupRequired:!admin(),user:session(req),provider,outboundEnabled:false});
+        if(path==='/api/session'&&method==='GET')return send(res,200,{authenticated:!!session(req),setupRequired:!admin(),user:session(req),locale:res.requestLocale,provider,outboundEnabled:false});
         if((path==='/api/setup'||path==='/api/login')&&method==='POST'){
           rate(req,'login',15,5*60000);const body=jsonBody(await readBody(req,8192));const password=body.password;
           if(typeof password!=='string'||Buffer.byteLength(password)>256)throw new HttpError(400,'Senha inválida.');
           if(path==='/api/setup'){
             if(admin())throw new HttpError(409,'A conta já foi configurada.');if(password.length<12)throw new HttpError(400,'Escolha uma senha com pelo menos 12 caracteres.');
-            const user=accounts.setup({username:body.username||'admin',name:body.name||'Administrador',password});issueSession(res,user.id);return send(res,201,{ok:true,user});
+            const user=accounts.setup({username:body.username||'admin',name:body.name||'Administrador',password,locale:body.locale??res.requestLocale});res.requestLocale=user.locale;issueSession(res,user.id);return send(res,201,{ok:true,user});
           }
-          let user;try{user=accounts.login({username:body.username||'admin',password});}catch{throw new HttpError(401,'Usuário ou senha incorretos.');}issueSession(res,user.id);return send(res,200,{ok:true,user});
+          let user;try{user=accounts.login({username:body.username||'admin',password});}catch{throw new HttpError(401,'Usuário ou senha incorretos.');}res.requestLocale=user.locale;issueSession(res,user.id);return send(res,200,{ok:true,user});
         }
         let actor=session(req);
         if(!actor)throw new HttpError(401,'Entre para continuar.');
-        if(actor.mustChangePassword&&!['/api/logout','/api/account/password'].includes(path))throw new HttpError(403,'Troque a senha temporária antes de usar a plataforma.');
+        if(actor.mustChangePassword&&!['/api/logout','/api/account/password','/api/account/locale'].includes(path))throw new HttpError(403,'Troque a senha temporária antes de usar a plataforma.');
 
         if(path==='/api/logout'&&method==='POST'){const token=(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith('zigue='))?.slice(6);if(token)auth.prepare('DELETE FROM sessions WHERE token=?').run(hash(token));res.setHeader('Set-Cookie','zigue=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');return send(res,200,{ok:true});}
         if(path==='/api/state'&&method==='GET')return send(res,200,engine.getState());
@@ -92,7 +97,7 @@ export function createApp(options={}) {
         const raw=await readBody(req,path==='/api/uploads'?7*1024*1024:1024*1024);const body=raw.length?jsonBody(raw):{};
         actor=session(req);
         if(!actor)throw new HttpError(401,'Sua sessão expirou ou o acesso foi desativado.');
-        if(actor.mustChangePassword&&path!=='/api/account/password')throw new HttpError(403,'Troque a senha temporária antes de usar a plataforma.');
+        if(actor.mustChangePassword&&!['/api/account/password','/api/account/locale'].includes(path))throw new HttpError(403,'Troque a senha temporária antes de usar a plataforma.');
         if(path==='/api/uploads'&&method==='POST'){
           rate(req,'upload',20);
           if(typeof body.data!=='string'||body.data.length>7*1024*1024||body.data.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(body.data)||Buffer.from(body.data,'base64').toString('base64')!==body.data)throw new HttpError(400,'Arquivo codificado inválido.');
@@ -117,6 +122,7 @@ export function createApp(options={}) {
         if(path==='/api/users'&&method==='POST'){const user=accounts.createUser(body);engine.recordAudit?.({actor,action:'Criou uma conta com acesso completo',targetId:user.id});return send(res,201,{users:accounts.list(),user});}
         const deactivate=path.match(/^\/api\/users\/([\w-]+)\/deactivate$/);
         if(deactivate&&method==='POST'){const user=accounts.deactivateUser(actor.id,requireId(deactivate[1]));if(user.id===actor.id)res.setHeader('Set-Cookie','zigue=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');engine.recordAudit?.({actor,action:'Desativou uma conta e revogou suas sessões',targetId:user.id});return send(res,200,{users:accounts.list(),user});}
+        if(path==='/api/account/locale'&&method==='PATCH'){const user=accounts.setLocale(actor.id,body.locale);res.requestLocale=user.locale;return send(res,200,{ok:true,user});}
         if(path==='/api/account/password'&&method==='POST'){const user=accounts.changePassword(actor.id,body);issueSession(res,user.id);engine.recordAudit?.({actor:user,action:'Alterou a própria senha',targetId:user.id});return send(res,200,{ok:true,user});}
         if(path==='/api/variables'&&method==='PATCH')return send(res,200,engine.configureVariables(body));
         if(path==='/api/preview'&&method==='POST')return send(res,200,engine.previewMessage(body));
@@ -166,13 +172,25 @@ export function createApp(options={}) {
       const file=join(ROOT,'public',staticPath.slice(1));if(!existsSync(file))throw new HttpError(404,'Página não encontrada.');
       const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.ico':'image/vnd.microsoft.icon'};
       res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream'});res.end(method==='HEAD'?undefined:readFileSync(file));
-    }catch(error){if(res.headersSent){res.destroy();return;}const status=error.status||400;send(res,status,{error:status>=500?'Falha interna. Tente novamente.':String(error.message||'Operação inválida.').slice(0,400)});}
+    }catch(error){if(res.headersSent){res.destroy();return;}const status=error.status||400;send(res,status,{error:localizeError(status>=500?'Falha interna. Tente novamente.':String(error.message||'Operação inválida.'),res.requestLocale).slice(0,400)});}
   }
   const server=createServer(handler);
   server.requestTimeout=15000;server.headersTimeout=10000;
-  const schedulerTimer=provider==='mock'?setInterval(()=>{try{engine.processScheduled?.({now:Date.now()});}catch(error){console.error('Falha ao processar agendamento local:',String(error.message).slice(0,200));}},1000):null;
+  const schedulerTimer=provider==='mock'?setInterval(()=>{try{engine.processScheduled?.({now:engineClock()});}catch(error){console.error('Falha ao processar agendamento local:',String(error.message).slice(0,200));}},1000):null;
   schedulerTimer?.unref();
-  return {server,engine,media,close:()=>new Promise((ok,no)=>{if(schedulerTimer)clearInterval(schedulerTimer);server.close(error=>{engine.close();media.close();appearance.close();accounts.close();auth.close();error?no(error):ok();});})};
+  let closePromise;
+  function close(){
+    if(closePromise)return closePromise;
+    if(schedulerTimer)clearInterval(schedulerTimer);
+    closePromise=new Promise((ok,no)=>{
+      // Stop accepting requests, drain normal responses, then bound idle/slow client connections.
+      const drain=setTimeout(()=>server.closeAllConnections?.(),1000);drain.unref();
+      server.close(error=>{clearTimeout(drain);Promise.allSettled([...inFlight.values()]).then(()=>{try{engine.close();media.close();appearance.close();accounts.close();auth.close();if(error&&error.code!=='ERR_SERVER_NOT_RUNNING')no(error);else ok();}catch(closeError){no(closeError);}});});
+      server.closeIdleConnections?.();
+    });
+    return closePromise;
+  }
+  return {server,engine,media,close};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const app=createApp();const port=Number(process.env.PORT||3210), host=process.env.HOST||'127.0.0.1';
